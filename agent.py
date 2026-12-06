@@ -4,6 +4,8 @@ import json, os, threading, time, requests
 import actions
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_MODELS_URL = "https://api.groq.com/openai/v1/models"
+PREFERRED_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant"]
 CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
 HISTORY_PATH = os.path.join(actions.DATA_DIR, "history.json")
 
@@ -107,7 +109,7 @@ class Agent:
         self.cfg = _config()
         self.on_status = on_status or (lambda s: None)
         self.on_confirm = on_confirm or (lambda q: True)  # doit répondre True/False (peut être bloquant -> file d'attente)
-        self.model = self.cfg.get("model", "llama-3.3-70b-versatile")
+        self.model = self.cfg.get("model", "openai/gpt-oss-120b")
 
     def _ollama_chat(self, messages):
         """Secours 100 % local : Ollama (http://localhost:11434). Pas d'outils, conversation simple."""
@@ -123,11 +125,45 @@ class Agent:
         except Exception:
             return False
 
+    def _resolve_model(self):
+        """Groq ferme ses anciens modèles : on choisit un modèle de chat dispo et on le garde."""
+        ids = []
+        try:
+            r = requests.get(GROQ_MODELS_URL, headers={"Authorization": f"Bearer {self.cfg['groq_api_key']}"}, timeout=15)
+            r.raise_for_status()
+            ids = [m.get("id", "") for m in r.json().get("data", [])]
+        except Exception:
+            pass
+        for pref in PREFERRED_MODELS:
+            if pref in ids:
+                self.model = pref
+                break
+        else:
+            chats = [i for i in ids if "whisper" not in i and "tts" not in i and "guard" not in i and "embed" not in i]
+            self.model = sorted(chats)[0] if chats else "openai/gpt-oss-120b"
+        if self.model != self.cfg.get("model"):
+            self.cfg["model"] = self.model
+            try:
+                json.dump(self.cfg, open(CONFIG_PATH, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+            except Exception:
+                pass
+
+    def _post_chat(self, messages):
+        return requests.post(GROQ_URL, headers={"Authorization": f"Bearer {self.cfg['groq_api_key']}"},
+                             json={"model": self.model, "messages": messages, "tools": TOOLS_API,
+                                   "tool_choice": "auto", "temperature": 0.4, "max_tokens": 2048}, timeout=60)
+
     def _call(self, messages):
-        r = requests.post(GROQ_URL, headers={"Authorization": f"Bearer {self.cfg['groq_api_key']}"},
-                          json={"model": self.model, "messages": messages, "tools": TOOLS_API,
-                                "tool_choice": "auto", "temperature": 0.4, "max_tokens": 2048}, timeout=60)
-        r.raise_for_status()
+        r = self._post_chat(messages)
+        if r.status_code == 404:
+            self._resolve_model()
+            r = self._post_chat(messages)
+        if not r.ok:
+            try:
+                detail = r.json().get("error", {}).get("message", "")
+            except Exception:
+                detail = (r.text or "")[:200]
+            raise RuntimeError(f"Groq {r.status_code} : {detail or 'erreur inconnue'}")
         return r.json()["choices"][0]["message"]
 
     def run(self, user_text, confirm=False):

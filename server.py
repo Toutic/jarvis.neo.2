@@ -240,7 +240,7 @@ async def get_config():
     tm = (t[:6] + "..." + t[-4:]) if len(t) > 12 else ""
     return {"groq_key_set": bool(k), "groq_masked": masked,
             "initiative_mode": cfg.get("initiative_mode", "suggest"),
-            "model": cfg.get("model", "llama-3.3-70b-versatile"),
+            "model": cfg.get("model", "openai/gpt-oss-120b"),
             "wake_word": cfg.get("wake_word", True),
             "tts": cfg.get("tts", True), "conversation_mode": cfg.get("conversation_mode", True),
             "brain": cfg.get("brain", "groq"), "user_name": cfg.get("user_name", ""),
