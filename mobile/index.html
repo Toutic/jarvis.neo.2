@@ -69,9 +69,43 @@ main{flex:1;display:grid;grid-template-columns:270px 1fr 270px;gap:12px;padding:
 .vbtn:hover{background:rgba(79,216,255,.18);color:#fff;box-shadow:0 0 10px var(--glow)}
 .vbtn::after{content:" ▸";color:var(--muted);float:right}
 /* ===== LOGO CIRCULAIRE ===== */
-#logocore{position:relative;height:150px;display:flex;align-items:center;justify-content:center}
+#logocore{position:relative;height:195px;display:flex;align-items:center;justify-content:center;margin:2px 0;--acc:var(--cyan)}
 #logocore svg{position:absolute;height:100%}
-#logocore .txt{position:relative;z-index:2;font-family:Consolas,monospace;font-size:17px;letter-spacing:.3em;color:#fff;text-shadow:0 0 14px var(--glow)}
+#logocore .txt{position:relative;z-index:2;font-family:Consolas,monospace;font-size:16px;letter-spacing:.3em;color:#fff;text-shadow:0 0 14px var(--glow)}
+#logocore .core{transform-origin:center;animation:cpulse 2.4s ease-in-out infinite}
+#logocore .halo{transform-origin:center;animation:halo 2.4s ease-in-out infinite}
+#logocore .ringA{transform-origin:center;animation:spin 9s linear infinite}
+#logocore .ringB{transform-origin:center;animation:spin 16s linear infinite reverse}
+#logocore .ringC{transform-origin:center;animation:spin 26s linear infinite}
+#logocore .ringT{transform-origin:center;animation:spin 40s linear infinite reverse}
+#logocore.listening{--acc:var(--red)}
+#logocore.listening .ringA{animation-duration:3.5s}
+#logocore.listening .ringB{animation-duration:5s}
+#logocore.listening .halo{animation-duration:1s}
+#logocore.listening .core{animation-duration:.9s}
+#logocore.processing{--acc:var(--amber)}
+#logocore.processing .ringA{animation-duration:3s}
+#logocore.processing .ringB{animation-duration:4.5s}
+@keyframes cpulse{50%{transform:scale(.82);opacity:.75}}
+@keyframes halo{0%,100%{opacity:.35;transform:scale(1)}50%{opacity:.85;transform:scale(1.06)}}
+/* ===== JAUGES RONDES ===== */
+#rings{display:flex;gap:12px;justify-content:center;margin:2px 0 10px}
+.rg svg{width:78px;height:78px}
+.rg .bg{fill:none;stroke:rgba(79,216,255,.12);stroke-width:5}
+.rg .fg{fill:none;stroke:var(--cyan);stroke-width:5;stroke-linecap:round;stroke-dasharray:188.5;stroke-dashoffset:188.5;
+  transform:rotate(-90deg);transform-origin:center;transition:stroke-dashoffset .8s,stroke .4s;filter:drop-shadow(0 0 4px var(--glow))}
+.rg .fg.warn{stroke:var(--amber)}
+.rg .rv{font-family:Consolas,monospace;font-size:13px;fill:#fff;font-weight:700}
+.rg .rl{font-family:Consolas,monospace;font-size:7.5px;fill:var(--muted);letter-spacing:.2em}
+/* ===== SCAN ===== */
+#plan::before{content:"";position:absolute;inset:0;pointer-events:none;border:1px solid rgba(79,216,255,.14)}
+#plan::after{content:"";position:absolute;left:4%;right:4%;height:2px;top:4%;pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:.35;filter:drop-shadow(0 0 6px var(--glow));
+  animation:scan 5.5s ease-in-out infinite}
+@keyframes scan{0%{top:4%}50%{top:92%}100%{top:4%}}
+/* égaliseur : calme au repos, vite à l'écoute */
+body #eq i{animation-duration:2.8s;opacity:.45}
+body.listening #eq i{animation-duration:.45s;opacity:1}
 /* ===== EQUALIZER ===== */
 #eq{display:flex;align-items:flex-end;gap:3px;height:52px;padding:0 4px}
 #eq i{flex:1;background:linear-gradient(180deg,var(--cyan2),var(--cyan));box-shadow:0 0 6px var(--glow);
@@ -108,6 +142,35 @@ main{flex:1;display:grid;grid-template-columns:270px 1fr 270px;gap:12px;padding:
 @keyframes flow{to{stroke-dashoffset:-28}}
 #mb{opacity:0;transition:opacity 1.2s ease}
 #mb.on{opacity:1}
+/* ===== SELECTEUR DE VUE ===== */
+#vsel{display:flex;gap:5px;margin-left:12px}
+#vsel .tgl{cursor:pointer}
+.vpane{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.vpane[hidden]{display:none}
+#v-plan{flex-direction:row}
+#v-hud svg{height:86%;max-width:78%;aspect-ratio:1}
+#v-hud #wave,#v-orbe #wave{width:min(540px,84%);height:86px}
+#v-hud .rxState,#v-orbe .rxState{font-family:Consolas,monospace;font-size:13px;letter-spacing:.35em;color:var(--cyan);text-shadow:0 0 10px var(--glow)}
+#v-orbe canvas{width:min(560px,86%);height:100%;flex:1;min-height:0}
+#v-orbe{padding-bottom:12px}
+#rx-big{--acc:var(--cyan)}
+#v-hud.listening{--acc:var(--red)}
+#v-hud.processing{--acc:var(--amber)}
+#v-hud.speaking{--acc:var(--cyan2)}
+#v-hud .ringA{transform-origin:center;animation:spin 9s linear infinite}
+#v-hud .ringB{transform-origin:center;animation:spin 15s linear infinite reverse}
+#v-hud .ringC{transform-origin:center;animation:spin 24s linear infinite}
+#v-hud .ringT{transform-origin:center;animation:spin 38s linear infinite reverse}
+#v-hud.listening .ringA,#v-hud.listening .ringB{animation-duration:3.5s}
+#v-hud.processing .ringA,#v-hud.processing .ringB{animation-duration:3s}
+#v-hud.speaking .ringA{animation-duration:4s}
+#v-hud .core{transform-origin:center;animation:cpulse 2.4s ease-in-out infinite}
+#v-hud .halo{transform-origin:center;animation:halo 2.4s ease-in-out infinite}
+#v-hud.listening .core,#v-hud.listening .halo{animation-duration:.9s}
+#v-hud.speaking .core{animation-duration:1.1s}
+body.speaking #logocore{--acc:var(--cyan2)}
+body.speaking #logocore .ringA{animation-duration:4s}
+body.speaking #logocore .core{animation-duration:1.1s}
 /* ===== ONGLETS ===== */
 nav span{cursor:pointer}
 body.tabopen main{visibility:hidden}
@@ -204,6 +267,10 @@ body.tabopen #tabview{display:block}
   <!-- ============ COLONNE GAUCHE ============ -->
   <div class="col side">
     <div class="box"><h4><span>État machine</span><span id="up">--</span></h4>
+      <div id="rings">
+        <div class="rg"><svg viewBox="0 0 76 76"><circle class="bg" cx="38" cy="38" r="30"/><circle class="fg" id="r-cpu" cx="38" cy="38" r="30"/><text class="rv" id="rv-cpu" x="38" y="36" text-anchor="middle">--%</text><text class="rl" x="38" y="49" text-anchor="middle">CPU</text></svg></div>
+        <div class="rg"><svg viewBox="0 0 76 76"><circle class="bg" cx="38" cy="38" r="30"/><circle class="fg" id="r-ram" cx="38" cy="38" r="30"/><text class="rv" id="rv-ram" x="38" y="36" text-anchor="middle">--%</text><text class="rl" x="38" y="49" text-anchor="middle">RAM</text></svg></div>
+      </div>
       <div class="g"><span class="lab">CPU</span><div class="seg"><i id="g-cpu"></i></div><b id="v-cpu">--%</b></div>
       <div class="g"><span class="lab">RAM</span><div class="seg"><i id="g-ram"></i></div><b id="v-ram">--%</b></div>
       <div class="g"><span class="lab">DISK</span><div class="seg"><i id="g-disk"></i></div><b id="v-disk">--%</b></div>
@@ -228,10 +295,19 @@ body.tabopen #tabview{display:block}
     <div class="box" style="padding:6px">
       <div id="logocore">
         <svg viewBox="0 0 160 160">
+          <circle class="halo" cx="80" cy="80" r="74" fill="none" stroke="var(--acc)" stroke-width="7" opacity=".18"/>
           <circle cx="80" cy="80" r="70" fill="none" stroke="rgba(79,216,255,.25)" stroke-width="1"/>
-          <circle class="ringA" cx="80" cy="80" r="58" fill="none" stroke="var(--cyan)" stroke-width="1.5" stroke-dasharray="26 14"/>
+          <g class="ringT" stroke="var(--cyan)" opacity=".55" stroke-width="2">
+            <line x1="80" y1="6" x2="80" y2="14"/><line x1="80" y1="146" x2="80" y2="154"/>
+            <line x1="6" y1="80" x2="14" y2="80"/><line x1="146" y1="80" x2="154" y2="80"/>
+          </g>
+          <circle class="ringA" cx="80" cy="80" r="58" fill="none" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="26 14"/>
           <circle class="ringB" cx="80" cy="80" r="44" fill="none" stroke="var(--amber)" stroke-width="1" stroke-dasharray="7 12"/>
-          <circle cx="80" cy="80" r="30" fill="none" stroke="var(--cyan)" stroke-width="1" opacity=".6"/>
+          <circle class="ringC" cx="80" cy="80" r="36" fill="none" stroke="var(--acc)" stroke-width="2" stroke-dasharray="60 30 8 30"/>
+          <circle class="core" cx="80" cy="80" r="22" fill="rgba(79,216,255,.16)" stroke="var(--acc)" stroke-width="1.5" style="filter:drop-shadow(0 0 10px var(--glow))"/>
+          <circle cx="80" cy="80" r="9" fill="var(--acc)" opacity=".9" style="filter:drop-shadow(0 0 14px var(--acc))"/>
+          <path d="M80 20 L84 28 L76 28 Z" fill="var(--acc)"/>
+          <path d="M80 140 L84 132 L76 132 Z" fill="var(--acc)"/>
         </svg>
         <div class="txt">JARVIS</div>
       </div>
@@ -245,8 +321,10 @@ body.tabopen #tabview{display:block}
       <span class="t1">NOYAU J.A.R.V.I.S</span>
       <span class="t2">PLAN NEO 2</span>
       <span class="st">CHARGE <b id="loadpct">--%</b> · <span id="planstate">NOMINAL</span></span>
+      <span id="vsel"><span class="tgl on" data-view="plan">PLAN</span><span class="tgl" data-view="hud">RÉACTEUR</span><span class="tgl" data-view="orbe">ORBE</span></span>
     </div>
     <div id="plan">
+      <div class="vpane" id="v-plan">
       <svg viewBox="0 0 640 380" id="mb" preserveAspectRatio="xMidYMid meet">
         <rect class="wire dim" x="28" y="18" width="584" height="344" rx="12"/>
         <circle class="wire dim" cx="46" cy="36" r="4"/><circle class="wire dim" cx="594" cy="36" r="4"/>
@@ -289,6 +367,30 @@ body.tabopen #tabview{display:block}
         <text class="lbl" id="coreS" x="612" y="376" text-anchor="end">NOYAU</text>
         <text class="lbl" x="30" y="376">SCAN 3s</text>
       </svg>
+      </div>
+      <div class="vpane" id="v-hud" hidden>
+        <svg viewBox="0 0 300 300" id="rx-big">
+          <circle class="halo" cx="150" cy="150" r="142" fill="none" stroke="var(--acc)" stroke-width="10" opacity=".16"/>
+          <circle cx="150" cy="150" r="134" fill="none" stroke="rgba(79,216,255,.22)" stroke-width="1"/>
+          <g class="ringT" stroke="var(--cyan)" opacity=".5" stroke-width="2.5">
+            <line x1="150" y1="8" x2="150" y2="24"/><line x1="150" y1="276" x2="150" y2="292"/>
+            <line x1="8" y1="150" x2="24" y2="150"/><line x1="276" y1="150" x2="292" y2="150"/>
+          </g>
+          <circle class="ringA" cx="150" cy="150" r="112" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="42 24"/>
+          <circle class="ringB" cx="150" cy="150" r="90" fill="none" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="10 16"/>
+          <circle class="ringC" cx="150" cy="150" r="72" fill="none" stroke="var(--acc)" stroke-width="3" stroke-dasharray="90 42 14 42"/>
+          <circle class="core" cx="150" cy="150" r="46" fill="rgba(79,216,255,.14)" stroke="var(--acc)" stroke-width="2" style="filter:drop-shadow(0 0 14px var(--glow))"/>
+          <circle cx="150" cy="150" r="18" fill="var(--acc)" opacity=".9" style="filter:drop-shadow(0 0 20px var(--acc))"/>
+          <path d="M150 16 L156 28 L144 28 Z" fill="var(--acc)"/>
+          <path d="M150 284 L156 272 L144 272 Z" fill="var(--acc)"/>
+        </svg>
+        <div class="rxState" id="rxState">NOYAU</div>
+        <canvas id="wave" width="540" height="86"></canvas>
+      </div>
+      <div class="vpane" id="v-orbe" hidden>
+        <canvas id="orb"></canvas>
+        <div class="rxState" id="orbState">NOYAU</div>
+      </div>
     </div>
     <div class="box" id="chatbox">
       <h4><span>Interface de commande</span><span id="lat"></span></h4>
@@ -433,9 +535,9 @@ function connect(){
 }
 function sendWS(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}
 async function handle(m){
-  if(m.type==="status"){$("typing").style.display="block";$("coreS").textContent="TRAITEMENT"}
+  if(m.type==="status"){$("typing").style.display="block";$("coreS").textContent="TRAITEMENT";setCoreState("process")}
   else if(m.type==="confirm"){showConfirm(m.question)}
-  else if(m.type==="answer"){$("typing").style.display="none";addMsg("jarvis",m.text,m.image);if(!m.served)speak(m.text);$("coreS").textContent="NOYAU";$("lat").textContent=""}
+  else if(m.type==="answer"){$("typing").style.display="none";addMsg("jarvis",m.text,m.image);if(!m.served){speak(m.text);speakAnim(m.text)}else setCoreState("idle");$("coreS").textContent="NOYAU";$("lat").textContent=""}
   else if(m.type==="idea"){addMsg("sys","IDEA : "+m.text);speak("Suggestion : "+m.text)}
   else if(m.type==="conseil"){loadConseils();speak("Nouvelle suggestion dans le panneau de gauche")}
 }
@@ -563,7 +665,7 @@ const CHIPS=["Ouvre Chrome","Capture d'écran","État du PC","Mes tâches","Rapp
 CHIPS.forEach(c=>{const b=document.createElement("button");b.className="chip";b.textContent=c;b.onclick=()=>quick(c);$("chips").appendChild(b)});
 async function send(){
   const t=$("input").value.trim();if(!t)return;$("input").value="";
-  addMsg("user",t);stopSpeak();$("typing").style.display="block";$("coreS").textContent="TRAITEMENT";
+  addMsg("user",t);stopSpeak();$("typing").style.display="block";$("coreS").textContent="TRAITEMENT";setCoreState("process");
   if(ws&&ws.readyState===1){sendWS({type:"chat",text:t})}
   else{try{const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:t})});
       const j=await r.json();$("typing").style.display="none";addMsg("jarvis",j.text||JSON.stringify(j),j.image);speak(j.text||"")}
@@ -591,16 +693,85 @@ function startMic(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){addMsg("sys","La voix marche dans Edge ou Chrome. En attendant : tape ta demande.");return}
   mic=new SR();mic.lang="fr-FR";mic.interimResults=true;mic.continuous=false;
-  mic.onstart=()=>{listening=true;$("mic").classList.add("listening");$("coreS").textContent="J'ÉCOUTE";stopSpeak()};
+  mic.onstart=()=>{listening=true;$("mic").classList.add("listening");$("coreS").textContent="J'ÉCOUTE";stopSpeak();setCoreState("listen")};
   mic.onresult=e=>{let s="";for(const r of e.results)s+=r[0].transcript;$("input").value=s;
     if(e.results[e.results.length-1].isFinal){mic.stop()}};
-  mic.onend=()=>{clearTimeout(micWatch);listening=false;$("mic").classList.remove("listening");
+  mic.onend=()=>{clearTimeout(micWatch);listening=false;$("mic").classList.remove("listening");setCoreState("idle");
     const t=$("input").value.trim();if(t&&connected)send();else $("coreS").textContent="NOYAU"};
-  mic.onerror=e=>{clearTimeout(micWatch);listening=false;$("mic").classList.remove("listening");$("coreS").textContent="NOYAU";
+  mic.onerror=e=>{clearTimeout(micWatch);listening=false;$("mic").classList.remove("listening");setCoreState("idle");$("coreS").textContent="NOYAU";
     if(e.error==="not-allowed")addMsg("sys","Micro bloqué : autorise le micro dans la barre d'adresse (ou dis juste \'Jarvis\', l\'écoute système tourne).");
     else if(e.error==="no-speech")$("coreS").textContent="NOYAU"};
   mic.start();
   micWatch=setTimeout(()=>{if(listening){try{mic.stop()}catch(e){}}},15000)}
+/* ---------- VUES : PLAN / REACTEUR / ORBE ---------- */
+const VIEWS=["plan","hud","orbe"];
+function setView(v){if(!VIEWS.includes(v))v="plan";
+  document.querySelectorAll("#vsel .tgl").forEach(b=>b.classList.toggle("on",b.dataset.view===v));
+  ["v-plan","v-hud","v-orbe"].forEach(id=>{const e=$(id);if(e)e.hidden=(id!=="v-"+v)});
+  try{localStorage.setItem("jview",v)}catch(e){}
+  document.querySelectorAll("#vsel .tgl").forEach(b=>b.onclick=()=>setView(b.dataset.view));}
+/* ---- orbe : sphere de bulles 3D ---- */
+const ORB={pts:[],t:0};
+(function(){const N=260,GA=Math.PI*(3-Math.sqrt(5));
+  for(let i=0;i<N;i++){const z=1-2*(i+0.5)/N,r=Math.sqrt(1-z*z),th=GA*i;
+    ORB.pts.push({x:Math.cos(th)*r,y:Math.sin(th)*r,z,ph:Math.random()*6.28,sp:.5+Math.random()});
+  }})();
+const CORE_COLOR={idle:[79,216,255],listen:[255,90,90],process:[255,176,58],speak:[159,240,255]};
+const CORE_SPEED={idle:.25,listen:.8,process:.55,speak:.65};
+function orbLoop(){const cv=$("orb");if(!cv)return;const ctx=cv.getContext("2d");let dpr=1;
+  function fit(){const r=cv.getBoundingClientRect();if(!r.width)return;dpr=Math.min(2,devicePixelRatio||1);
+    if(cv.width!==Math.round(r.width*dpr)){cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr)}}
+  function frame(){requestAnimationFrame(frame);
+    if(document.querySelector("#v-orbe").hidden)return;fit();
+    const W=cv.width,H=cv.height,cx=W/2,cy=H/2,R=Math.min(W,H)*.36;
+    const col=CORE_COLOR[coreNow]||CORE_COLOR.idle,sp=CORE_SPEED[coreNow]||.25;
+    ORB.t+=0.016*sp;const t=ORB.t;
+    const amp=(coreNow==="speak"||coreNow==="listen")?(0.10+0.06*Math.sin(t*9)):(0.03+0.02*Math.sin(t*2));
+    ctx.clearRect(0,0,W,H);
+    ctx.save();ctx.globalCompositeOperation="lighter";
+    for(const p of ORB.pts){
+      const ca=Math.cos(t),sa=Math.sin(t);
+      let x=p.x*ca+p.z*sa,z=-p.x*sa+p.z*ca,y=p.y;
+      const x2=x*Math.cos(.4)-y*Math.sin(.4);y=x*Math.sin(.4)+y*Math.cos(.4);x=x2;
+      const wob=1+amp*Math.sin(t*6+p.ph);
+      const d=1/(1.9-z*0.9),px=cx+x*R*wob*d*1.9,py=cy+y*R*wob*d*1.9;
+      const depth=(z+1)/2,sz=(1.2+depth*2.6)*dpr,alpha=.25+depth*.6;
+      ctx.beginPath();const al=(.25+depth*.6)*.8;ctx.fillStyle="rgba("+col[0]+","+col[1]+","+col[2]+","+al+")";
+      ctx.shadowColor="rgba("+col[0]+","+col[1]+","+col[2]+",.8)";ctx.shadowBlur=8*dpr;
+      ctx.arc(px,py,Math.max(.6,sz),0,6.283);ctx.fill();}
+    /* noyau central */
+    const cg=ctx.createRadialGradient(cx,cy,0,cx,cy,R*.5);
+    cg.addColorStop(0,"rgba("+col[0]+","+col[1]+","+col[2]+","+(.5+amp*2)+")");
+    cg.addColorStop(1,"rgba("+col[0]+","+col[1]+","+col[2]+",0)");
+    ctx.fillStyle=cg;ctx.shadowBlur=0;ctx.beginPath();ctx.arc(cx,cy,R*.5*(1+amp),0,6.283);ctx.fill();
+    ctx.restore();}
+  frame();}
+/* ---- vague du micro / de la voix ---- */
+function waveLoop(){const cv=$("wave");if(!cv)return;const ctx=cv.getContext("2d");
+  function fit(){const r=cv.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(2,devicePixelRatio||1);
+    if(cv.width!==Math.round(r.width*dpr)){cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr)}}
+  function frame(){requestAnimationFrame(frame);
+    if(document.querySelector("#v-hud").hidden)return;fit();
+    const W=cv.width,H=cv.height,mid=H/2,n=46,bw=W/n;
+    ctx.clearRect(0,0,W,H);
+    const col=CORE_COLOR[coreNow]||CORE_COLOR.idle;
+    const lvl=coreNow==="listen"?1:(coreNow==="speak"?.65:(coreNow==="process"?.5:.16));
+    for(let i=0;i<n;i++){
+      const ph=performance.now()/1000*7+i*.55;
+      const h=Math.abs(Math.sin(ph))*(.35+.65*Math.abs(Math.sin(i*1.7+performance.now()/900)))*H*.86*lvl+H*.05;
+      const x=i*bw+bw*.18,w=bw*.64;
+      const g=ctx.createLinearGradient(0,mid-h/2,0,mid+h/2);
+      g.addColorStop(0,"rgba("+col[0]+","+col[1]+","+col[2]+",.25)");
+      g.addColorStop(.5,"rgba("+col[0]+","+col[1]+","+col[2]+",.95)");
+      g.addColorStop(1,"rgba("+col[0]+","+col[1]+","+col[2]+",.25)");
+      ctx.fillStyle=g;ctx.shadowColor="rgba("+col[0]+","+col[1]+","+col[2]+",.7)";ctx.shadowBlur=6;
+      ctx.beginPath();ctx.roundRect(x,mid-h/2,w,h,3);ctx.fill();}
+    ctx.shadowBlur=0;}
+  frame();}
+orbLoop();waveLoop();
+/* vue de depart : ?vue= puis memoire locale */
+let startView=null;try{startView=new URLSearchParams(location.search).get("vue")}catch(e){}
+setView(startView||(function(){try{return localStorage.getItem("jview")}catch(e){return null}})()||"plan");
 /* ---------- ÉTAT ---------- */
 async function refreshState(){
   try{const r=await fetch("/api/stats");const j=await r.json();
@@ -636,7 +807,22 @@ function mbUpdate(j){
   $("t-proc").textContent=(j.procs||[]).length+" PROC";
 }
 function setG(k,v){const p=Math.max(0,Math.min(100,v||0));$("g-"+k).style.width=p+"%";
-  $("g-"+k).className=p>85?"warn":"";$("v-"+k).textContent=Math.round(p)+"%"}
+  $("g-"+k).className=p>85?"warn":"";$("v-"+k).textContent=Math.round(p)+"%";setRing(k,p)}
+function setRing(k,p){const c=document.getElementById("r-"+k);if(!c)return;
+  const q=Math.max(0,Math.min(100,p||0));c.style.strokeDashoffset=(188.5*(1-q/100)).toFixed(1);
+  c.classList.toggle("warn",q>85);const t=document.getElementById("rv-"+k);if(t)t.textContent=Math.round(q)+"%"}
+let coreNow="idle";
+const CORE_LABEL={idle:"NOYAU",listen:"J'ÉCOUTE",process:"TRAITEMENT",speak:"JARVIS PARLE"};
+const CORE_CLS={listen:"listening",process:"processing",speak:"speaking"};
+function setCoreState(s){if(!CORE_LABEL[s])s="idle";coreNow=s;const lc=$("logocore"),vh=$("v-hud");
+  const cls=Object.values(CORE_CLS);[lc,vh].forEach(el=>{if(!el)return;cls.forEach(c=>el.classList.remove(c));if(CORE_CLS[s])el.classList.add(CORE_CLS[s])});
+  document.body.classList.toggle("listening",s==="listen");
+  document.body.classList.toggle("speaking",s==="speak");
+  const t=CORE_LABEL[s];["rxState","orbState"].forEach(id=>{const e=$(id);if(e)e.textContent=t})}
+let speakT=null;
+function speakAnim(t){const d=Math.min(20000,Math.max(1800,(t||"").length*65));
+  setCoreState("speak");clearTimeout(speakT);
+  speakT=setTimeout(()=>{if(coreNow==="speak")setCoreState("idle")},d)}
 async function toggleMode(){const nx=mode==="off"?"suggest":(mode==="suggest"?"auto":"off");
   try{await fetch("/api/mode/"+nx,{method:"POST"});mode=nx;
   $("modeTgl").textContent="MODE : "+(nx==="off"?"OFF":nx.toUpperCase());
