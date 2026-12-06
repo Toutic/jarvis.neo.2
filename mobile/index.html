@@ -382,7 +382,8 @@ const BOOT=["Initialisation du noyau J.A.R.V.I.S NEO 2...","Chargement des 36 mo
 let bi=0,prog=0;
 function bootType(){if(bi>=BOOT.length)return;$("boottxt").textContent+=BOOT[bi]+"\n";bi++;setTimeout(bootType,480)}
 let greeted=false;
-function bootDone(){$("boot").style.display="none";const m=document.getElementById("mb");if(m)m.classList.add("on");greet();loadModes();loadConseils()}
+function bootDone(){
+  try{fetch("/api/config").then(r=>r.json()).then(c=>{if(c.tts===false){voiceOn=false;$("voiceTgl").textContent="VOIX : OFF";$("voiceTgl").className="tgl"}}).catch(e=>{})}catch(e){}$("boot").style.display="none";const m=document.getElementById("mb");if(m)m.classList.add("on");greet();loadModes();loadConseils()}
 async function greet(){
   if(greeted)return;greeted=true;
   let nm="";
@@ -577,7 +578,7 @@ function toggleVoice(){voiceOn=!voiceOn;$("voiceTgl").textContent="VOIX : "+(voi
 function speak(t){if(!voiceOn||!("speechSynthesis" in window)||!t)return;
   const u=new SpeechSynthesisUtterance(t.slice(0,400));u.lang="fr-FR";u.rate=1.05;
   const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith("fr"));if(v)u.voice=v;speechSynthesis.speak(u)}
-function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}}
+function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}try{fetch("/api/speak/stop",{method:"POST"})}catch(e){}}
 /* push-to-talk : tu parles tant que le bouton est enfonce (ou F9). Clic rapide = une phrase, arret auto. */
 let micDownAt=0,micWatch=0;
 function pttDown(){micDownAt=Date.now();if(!listening)startMic()}

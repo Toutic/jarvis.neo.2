@@ -79,12 +79,15 @@ TOOLS = [
     {"name": "fo", "desc": "Demander a Fo, l'assistante Wajo de Carl : memoire longue de toutes ses conversations, recherche approfondie, achats, appels, suivi sur plusieurs jours. A utiliser pour les gros dossiers, ce qui demande du recul, ou quand une info manque. Exemple : 'Fo, trouve le meilleur PC gamer a moins de 300 euros et propose-moi 3 options'.", "params": {"message": "str"}},
 ]
 
+def _schema(t):
+    """Schema JSON propre : objet, proprietes eventuellement vides (Groq refuse le reste)."""
+    props = {k: {"type": "integer" if v.startswith("int") else "boolean" if v == "confirm" else "string"}
+             for k, v in t["params"].items()}
+    return {"type": "object", "properties": props}
+
 TOOLS_API = [{
     "type": "function",
-    "function": {"name": t["name"], "description": t["desc"],
-                 "parameters": {"type": "object", "properties": {
-                     k: {"type": "integer" if v.startswith("int") else "boolean" if v == "confirm" else "string"}
-                     for k, v in t["params"].items()} or {"type": "object", "properties": {}}}}
+    "function": {"name": t["name"], "description": t["desc"], "parameters": _schema(t)}
 } for t in TOOLS]
 
 

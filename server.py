@@ -231,6 +231,11 @@ async def api_speak(body: dict):
     threading.Thread(target=speak, args=(text,), daemon=True).start()
     return {"ok": True}
 
+@app.post("/api/speak/stop")
+async def api_speak_stop():
+    _tts_stop()
+    return {"ok": True}
+
 @app.get("/api/config")
 async def get_config():
     cfg = _config()
@@ -411,27 +416,63 @@ def transcribe_bytes(data, filename):
     except Exception:
         return ""
 
+_sapi_proc = None
+
 def _sapi(text):
     """Secours : voix Windows si pas de voix neurale possible."""
     t = (text or "").replace('"', "'").replace("`", "'").replace("\n", " ")[:600]
-    subprocess.Popen(
+    global _sapi_proc
+    _sapi_proc = subprocess.Popen(
         ["powershell", "-NoProfile", "-Command",
          'Add-Type -AssemblyName System.Speech;$s=New-Object System.Speech.Synthesis.SpeechSynthesizer;'
          '$s.Rate=2;$s.Speak("' + t + '")'],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=0x08000000)
+
+def _is_error_text(t):
+    """Les erreurs ne se lisent pas a voix haute : elles restent a l'ecran."""
+    t = (t or "").strip().lower()
+    return (t.startswith("erreur") or t.startswith("groq ") or t.startswith("pas de cle")
+            or "does not exist" in t[:200] or "erreur d'appel" in t[:120])
+
+_ensembling = False
+
+def _ensure_tts():
+    """Installe la voix neurale tout seul si elle manque (sinon : voix robotique Windows)."""
+    global _ensembling
+    if _ensembling:
+        return
+    try:
+        import edge_tts, pygame  # noqa
+        return
+    except ImportError:
+        pass
+    _ensembling = True
+    try:
+        import sys
+        subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check",
+                        "edge-tts", "pygame"], timeout=300,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:
+        pass
+    finally:
+        _ensembling = False
 
 def speak(text):
     """Voix neurale gratuite (edge-tts, bien plus humaine que la voix Windows).
     Renvoie True si la lecture a demarre : l'appelant peut surveiller une interruption."""
     if not text or not _config().get("tts", True):
         return False
+    if _is_error_text(text):
+        return False
     try:
         if os.name != "nt":
             return False
+        _ensure_tts()
         import edge_tts, asyncio, tempfile, pygame
         path = os.path.join(tempfile.gettempdir(), "jarvis_tts.mp3")
+        voice = _config().get("tts_voice", "fr-FR-HenriNeural")
         async def _go():
-            com = edge_tts.Communicate(text[:900], "fr-FR-CorentinNeural", rate="+10%")
+            com = edge_tts.Communicate(text[:900], voice, rate="+5%")
             await com.save(path)
         asyncio.run(_go())
         if not pygame.mixer.get_init():
@@ -457,6 +498,11 @@ def _tts_stop():
     try:
         import pygame
         pygame.mixer.music.stop()
+    except Exception:
+        pass
+    try:
+        if _sapi_proc is not None and _sapi_proc.poll() is None:
+            _sapi_proc.terminate()
     except Exception:
         pass
 
