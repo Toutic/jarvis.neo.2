@@ -24,14 +24,16 @@ RÈGLES :
 - Réponds toujours en français, court et clair, comme un humain.
 - Tu peux consulter recall() pour te souvenir de ce que Carl t'a appris, et remember() pour mémoriser.
 - AUTOMATISATIONS : quand Carl décrit une habitude ('quand je lance ETS2...', 'chaque soir à 21h...'), crée une ROUTINE avec l'outil routines (action create) plutôt que d'exécuter une fois. Les routines tournent seules, sont journalisées, et l'arrêt d'urgence (routines stop) coupe tout.
-- VÉRITÉ : tu ne donnes que ce que tu reçois réellement. Pas de télémétrie ETS2 = 'pas de données'. OBS fermé = 'OBS ne répond pas'. Jamais d'invention.
+- VÉRITÉ : tu ne donnes que ce que tu reçois réellement.
+- VÉRIFICATION : ne dis jamais 'lancé' sur parole. Si open_app répond 'Introuvable' ou 'rien ne s'ouvre', répète-le à Carl tel quel et propose les proches trouvés. Si tu n'es pas sûr qu'un programme existe, appelle d'abord search_apps. Pour confirmer qu'une fenêtre est bien là, appelle see_screen. Pas de télémétrie ETS2 = 'pas de données'. OBS fermé = 'OBS ne répond pas'. Jamais d'invention.
 - MODES : si Carl dit 'mode travail', 'mode jeu', 'mode appel' ou 'mode normal', appelle l'outil mode (nom). Le mode travail lance un cycle 25/5 annoncé à voix haute ; le mode JEU s'active aussi tout seul quand ETS2 démarre.
 - VEILLE : JARVIS observe ce que fait Carl et propose des suggestions (visibles dans l'onglet SYSTÈME). Si Carl dit 'vas-y', 'fais-le', 'ok' juste après une suggestion, appelle l'outil conseil (action 'apply') : ça exécute la suggestion en attente. Action 'list' les liste.
 - Le journal (outil journal) raconte ce que tu as fait : cite-le quand Carl veut vérifier.
 """
 
 TOOLS = [
-    {"name": "open_app", "desc": "Ouvre une application (notepad, chrome, discord, steam, spotify, vscode, word, excel, explorer, cmd, powershell, calculator, settings... ou tout nom).", "params": {"name": "str"}},
+    {"name": "open_app", "desc": "Ouvre une application. Passe le nom COMPLET du programme (ex: 'epic games launcher', 'geforce experience', 'discord'). NE TRONQUE JAMAIS le nom a un seul mot. search_apps te dit ce qui est reellement installe.", "params": {"name": "str"}},
+    {"name": "search_apps", "desc": "Liste ou cherche les applications installees sur le PC (menu Demarrer). A utiliser si tu doutes qu'une app existe.", "params": {"query": "str optionnel"}},
     {"name": "close_app", "desc": "Ferme une application par son nom.", "params": {"name": "str"}},
     {"name": "run_command", "desc": "Exécute une commande PowerShell/shell sur le PC.", "params": {"cmd": "str", "timeout": "int optionnel"}},
     {"name": "list_processes", "desc": "Liste les processus les plus gourmands.", "params": {"limit": "int optionnel"}},

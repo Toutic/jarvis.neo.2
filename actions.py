@@ -65,25 +65,109 @@ def sh(cmd, timeout=60):
     err = (r.stderr or "").strip()
     return (out + ("\n[erreur] " + err if err else ""))[:4000] or "OK (aucune sortie)"
 
-def open_app(name):
-    key = name.lower().strip()
-    entry = APPS.get(key)
-    if entry:
-        cmd = entry[0 if IS_WIN else 1 if IS_MAC else 2]
-        if IS_MAC: subprocess.Popen(["open", "-a", cmd])
-        elif IS_WIN:
-            if cmd.startswith("ms-settings"): os.startfile(cmd)
-            else: subprocess.Popen([cmd], shell=True)
-        else: subprocess.Popen(cmd.split(), shell=False)
-        return f"{name} lancé."
-    # essai générique : Windows -> start, mac -> open -a, linux -> si le binaire existe
+def _process_names():
+    names = set()
     try:
-        if IS_WIN: subprocess.Popen(f"start \"\" {name}", shell=True)
-        elif IS_MAC: subprocess.Popen(["open", "-a", name])
-        else: subprocess.Popen([name])
-        return f"{name} lancé."
+        for p in psutil.process_iter(["name"]):
+            n = (p.info["name"] or "").lower()
+            if n: names.add(n)
+    except Exception: pass
+    return names
+
+_sm_cache = {"t": 0.0, "apps": {}}
+
+def _start_menu_apps():
+    """Applications installees : raccourcis du menu Demarrer (Windows). Cache 10 min."""
+    import time as _time
+    if _time.time() - _sm_cache["t"] < 600:
+        return _sm_cache["apps"]
+    apps = {}
+    try:
+        import glob
+        for env in ("PROGRAMDATA", "APPDATA"):
+            base = os.environ.get(env)
+            if base:
+                root = os.path.join(base, "Microsoft", "Windows", "Start Menu", "Programs")
+                for path in glob.glob(os.path.join(root, "**", "*.lnk"), recursive=True):
+                    stem = os.path.splitext(os.path.basename(path))[0].strip().lower()
+                    if stem and stem not in apps:
+                        apps[stem] = path
+    except Exception:
+        pass
+    _sm_cache.update({"t": _time.time(), "apps": apps})
+    return apps
+
+def search_apps(query=""):
+    """Liste ou cherche les applications reellement installees : menu Demarrer + apps connues."""
+    q = (query or "").lower().strip()
+    names = sorted(set(_start_menu_apps()) | set(APPS))
+    if not q:
+        return f"{len(names)} applications installees : " + ", ".join(names[:60])
+    hits = [n for n in names if all(w in n for w in q.split())]
+    return (f"Trouve {len(hits)} pour « {query} » : " + ", ".join(hits[:15])) if hits else f"Rien d'installe ne correspond a « {query} »."
+
+def _resolve_app(name):
+    """Retrouve l'app : nom connu, correspondance partielle, puis menu Demarrer."""
+    key = name.lower().strip()
+    if key in APPS:
+        return key, None
+    tokens = [w for w in key.replace("-", " ").replace("_", " ").split() if len(w) > 2] or [key]
+    def _score(n):
+        return sum(1 for w in tokens if w in n)
+    best_key, best_s = None, 0
+    for k in APPS:
+        s = _score(k)
+        if s > best_s: best_key, best_s = k, s
+    best_lnk, best_ls = None, 0
+    for n, path in _start_menu_apps().items():
+        s = _score(n)
+        if s > best_ls: best_lnk, best_ls = path, s
+    if best_ls > best_s and best_lnk:
+        return "lnk", best_lnk
+    if best_key and best_s:
+        return best_key, None
+    return None, None
+
+def _launch_cmd(cmd):
+    if IS_MAC: subprocess.Popen(["open", "-a", cmd])
+    elif IS_WIN:
+        if cmd.startswith("ms-settings"): os.startfile(cmd)
+        else: subprocess.Popen(cmd, shell=True)
+    else: subprocess.Popen(cmd.split(), shell=False)
+
+def open_app(name):
+    name = (name or "").strip()
+    key, lnk = _resolve_app(name)
+    resolved = key is not None or lnk is not None
+    before = _process_names()
+    try:
+        if lnk and IS_WIN:
+            os.startfile(lnk)
+        elif key:
+            _launch_cmd(APPS[key][0 if IS_WIN else 1 if IS_MAC else 2])
+        else:
+            if IS_WIN: subprocess.Popen(f"start \"\" {name}", shell=True)
+            elif IS_MAC: subprocess.Popen(["open", "-a", name])
+            else: subprocess.Popen(name.split(), shell=False)
     except Exception as e:
-        return f"Impossible de lancer {name} : {e}"
+        near = _near_apps(name)
+        return (f"Impossible de lancer {name} ({e})." + (f" Proches : {', '.join(near)}." if near else ""))
+    time.sleep(2)
+    after = _process_names()
+    new = after - before
+    if new:
+        return f"{name} lancé (vérifié : {sorted(new)[0]})."
+    if any(w in n for n in after for w in name.lower().split()):
+        return f"{name} est déjà en marche."
+    if not resolved:
+        near = _near_apps(name)
+        return (f"Introuvable sur ce PC : {name}." + (f" Proches : {', '.join(near)}." if near else " Rien de proche installé."))
+    return f"{name} : la commande est partie mais je ne vois rien de nouveau s'ouvrir. Dis-moi si la fenêtre est là."
+
+def _near_apps(name):
+    tokens = [w for w in name.lower().split() if len(w) > 2]
+    names = sorted(set(_start_menu_apps()) | set(APPS))
+    return [n for n in names if any(w in n for w in tokens)][:5]
 
 def close_app(name):
     killed = []
