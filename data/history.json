@@ -1,0 +1,66 @@
+[
+ {
+  "role": "user",
+  "content": "salut"
+ },
+ {
+  "role": "assistant",
+  "content": "Bonjour Monsieur."
+ },
+ {
+  "role": "user",
+  "content": "salut"
+ },
+ {
+  "role": "assistant",
+  "content": "Bonjour Monsieur. Tout est opérationnel."
+ },
+ {
+  "role": "user",
+  "content": "ouvre epic games launcher"
+ },
+ {
+  "role": "assistant",
+  "content": "FINAL_EPIC"
+ },
+ {
+  "role": "user",
+  "content": "ouvre le truc de test"
+ },
+ {
+  "role": "assistant",
+  "content": "FINAL_SLEEP"
+ },
+ {
+  "role": "user",
+  "content": "ouvre epic games launcher"
+ },
+ {
+  "role": "assistant",
+  "content": "Impossible de lancer epic games launcher ([Errno 2] No such file or directory: 'epic')."
+ },
+ {
+  "role": "user",
+  "content": "ouvre le truc de test"
+ },
+ {
+  "role": "assistant",
+  "content": "sleep 30 est déjà en marche."
+ },
+ {
+  "role": "user",
+  "content": "ouvre epic games launcher"
+ },
+ {
+  "role": "assistant",
+  "content": "Impossible de lancer epic games launcher ([Errno 2] No such file or directory: 'epic')."
+ },
+ {
+  "role": "user",
+  "content": "ouvre le truc de test"
+ },
+ {
+  "role": "assistant",
+  "content": "sleep 30 est déjà en marche."
+ }
+]

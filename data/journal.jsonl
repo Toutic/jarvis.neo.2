@@ -7,3 +7,9 @@
 {"ts": "2026-12-05 09:09:56", "action": "manuel", "detail": "mode_jeu", "source": "manuel", "ok": true}
 {"ts": "2026-12-05 09:09:57", "action": "mode:auto", "detail": "mode_normal", "source": "manuel", "ok": true}
 {"ts": "2026-12-05 09:13:41", "action": "manuel", "detail": "mode_travail", "source": "manuel", "ok": true}
+{"ts": "2026-12-06 02:37:46", "action": "open_app", "detail": "Impossible de lancer epic games launcher ([Errno 2] No such file or directory: 'epic').", "source": "manuel", "ok": true}
+{"ts": "2026-12-06 02:37:48", "action": "open_app", "detail": "sleep 30 est déjà en marche.", "source": "manuel", "ok": true}
+{"ts": "2026-12-06 02:38:40", "action": "open_app", "detail": "Impossible de lancer epic games launcher ([Errno 2] No such file or directory: 'epic').", "source": "manuel", "ok": true}
+{"ts": "2026-12-06 02:38:43", "action": "open_app", "detail": "sleep 30 est déjà en marche.", "source": "manuel", "ok": true}
+{"ts": "2026-12-06 02:39:41", "action": "open_app", "detail": "Impossible de lancer epic games launcher ([Errno 2] No such file or directory: 'epic').", "source": "manuel", "ok": true}
+{"ts": "2026-12-06 02:39:44", "action": "open_app", "detail": "sleep 30 est déjà en marche.", "source": "manuel", "ok": true}

@@ -72,6 +72,9 @@ def ask_user(question):
         time.sleep(0.5)
     return False
 
+app.mount("/vendor", StaticFiles(directory=os.path.join(BASE, "mobile", "vendor")), name="vendor")
+app.mount("/avatar", StaticFiles(directory=os.path.join(BASE, "mobile", "avatar")), name="avatar")
+
 @app.websocket("/ws")
 async def ws_endpoint(ws: WebSocket):
     await ws.accept(); clients.add(ws)

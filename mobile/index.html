@@ -153,6 +153,8 @@ body.listening #eq i{animation-duration:.45s;opacity:1}
 #v-hud .rxState,#v-orbe .rxState{font-family:Consolas,monospace;font-size:13px;letter-spacing:.35em;color:var(--cyan);text-shadow:0 0 10px var(--glow)}
 #v-orbe canvas{width:min(560px,86%);height:100%;flex:1;min-height:0}
 #v-orbe{padding-bottom:12px}
+#v-avatar canvas{width:min(460px,68%);flex:1;min-height:0}
+#avcredit{font-family:Consolas,monospace;font-size:9px;color:var(--muted);letter-spacing:.1em}
 #rx-big{--acc:var(--cyan)}
 #v-hud.listening{--acc:var(--red)}
 #v-hud.processing{--acc:var(--amber)}
@@ -321,7 +323,7 @@ body.tabopen #tabview{display:block}
       <span class="t1">NOYAU J.A.R.V.I.S</span>
       <span class="t2">PLAN NEO 2</span>
       <span class="st">CHARGE <b id="loadpct">--%</b> · <span id="planstate">NOMINAL</span></span>
-      <span id="vsel"><span class="tgl on" data-view="plan">PLAN</span><span class="tgl" data-view="hud">RÉACTEUR</span><span class="tgl" data-view="orbe">ORBE</span></span>
+      <span id="vsel"><span class="tgl on" data-view="plan">PLAN</span><span class="tgl" data-view="hud">RÉACTEUR</span><span class="tgl" data-view="orbe">ORBE</span><span class="tgl" data-view="avatar">AVATAR</span></span>
     </div>
     <div id="plan">
       <div class="vpane" id="v-plan">
@@ -390,6 +392,11 @@ body.tabopen #tabview{display:block}
       <div class="vpane" id="v-orbe" hidden>
         <canvas id="orb"></canvas>
         <div class="rxState" id="orbState">NOYAU</div>
+      </div>
+      <div class="vpane" id="v-avatar" hidden>
+        <canvas id="av"></canvas>
+        <div class="rxState" id="avState">NOYAU</div>
+        <div id="avcredit">Avatar "Kai" — VTubeMe (CC BY 4.0)</div>
       </div>
     </div>
     <div class="box" id="chatbox">
@@ -488,6 +495,8 @@ function bootDone(){
   try{fetch("/api/config").then(r=>r.json()).then(c=>{if(c.tts===false){voiceOn=false;$("voiceTgl").textContent="VOIX : OFF";$("voiceTgl").className="tgl"}}).catch(e=>{})}catch(e){}$("boot").style.display="none";const m=document.getElementById("mb");if(m)m.classList.add("on");greet();loadModes();loadConseils()}
 async function greet(){
   if(greeted)return;greeted=true;
+  const qn=new URLSearchParams(location.search).get("nom");
+  if(qn){sayHello(qn.trim());return}
   let nm="";
   try{const j=await (await fetch("/api/config")).json();nm=(j.user_name||"").trim()}catch(e){}
   if(!nm){showAskName();return}
@@ -704,10 +713,10 @@ function startMic(){
   mic.start();
   micWatch=setTimeout(()=>{if(listening){try{mic.stop()}catch(e){}}},15000)}
 /* ---------- VUES : PLAN / REACTEUR / ORBE ---------- */
-const VIEWS=["plan","hud","orbe"];
+const VIEWS=["plan","hud","orbe","avatar"];
 function setView(v){if(!VIEWS.includes(v))v="plan";
   document.querySelectorAll("#vsel .tgl").forEach(b=>b.classList.toggle("on",b.dataset.view===v));
-  ["v-plan","v-hud","v-orbe"].forEach(id=>{const e=$(id);if(e)e.hidden=(id!=="v-"+v)});
+  ["v-plan","v-hud","v-orbe","v-avatar"].forEach(id=>{const e=$(id);if(e)e.hidden=(id!=="v-"+v)});
   try{localStorage.setItem("jview",v)}catch(e){}
   document.querySelectorAll("#vsel .tgl").forEach(b=>b.onclick=()=>setView(b.dataset.view));}
 /* ---- orbe : sphere de bulles 3D ---- */
@@ -818,7 +827,8 @@ function setCoreState(s){if(!CORE_LABEL[s])s="idle";coreNow=s;const lc=$("logoco
   const cls=Object.values(CORE_CLS);[lc,vh].forEach(el=>{if(!el)return;cls.forEach(c=>el.classList.remove(c));if(CORE_CLS[s])el.classList.add(CORE_CLS[s])});
   document.body.classList.toggle("listening",s==="listen");
   document.body.classList.toggle("speaking",s==="speak");
-  const t=CORE_LABEL[s];["rxState","orbState"].forEach(id=>{const e=$(id);if(e)e.textContent=t})}
+  const t=CORE_LABEL[s];["rxState","orbState","avState"].forEach(id=>{const e=$(id);if(e)e.textContent=t});
+  window.JCORE=s}
 let speakT=null;
 function speakAnim(t){const d=Math.min(20000,Math.max(1800,(t||"").length*65));
   setCoreState("speak");clearTimeout(speakT);
@@ -847,6 +857,55 @@ async function saveSettings(){
   catch(e){$("cfgSaved").textContent="Échec : serveur injoignable"}}
 setInterval(refreshState,3000);refreshState();connect();
 if("speechSynthesis" in window)speechSynthesis.getVoices();
+</script>
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.min.js","three/addons/loaders/GLTFLoader.js":"./vendor/GLTFLoader.js","@pixiv/three-vrm":"./vendor/three-vrm.module.min.js"}}
+</script>
+<script type="module">
+import * as THREE from "three";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {VRMLoaderPlugin,VRMUtils} from "@pixiv/three-vrm";
+const cv=document.getElementById("av");
+const renderer=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(20,1,.1,20);cam.position.set(0,1.62,3.0);cam.lookAt(0,1.30,0);
+const sun=new THREE.DirectionalLight(0xbfe9ff,2.4);sun.position.set(1,2.4,1.6);scene.add(sun);
+scene.add(new THREE.AmbientLight(0x445566,1.6));
+let vrm=null;const clock=new THREE.Clock();let dpr=1,nextBlink=0,blinkUntil=0;
+function fit(){const r=cv.getBoundingClientRect();if(!r.width)return;dpr=Math.min(2,devicePixelRatio||1);
+  const w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;renderer.setSize(w,h,false)}
+  cam.aspect=r.width/Math.max(1,r.height);cam.updateProjectionMatrix();}
+new GLTFLoader().register(p=>new VRMLoaderPlugin(p)).load("avatar/kai.vrm",g=>{
+  vrm=g.userData.vrm;VRMUtils.rotateVRM0(vrm);vrm.scene.traverse(o=>{o.frustumCulled=false});
+  scene.add(vrm.scene);
+  const j=vrm.expressionManager&&vrm.expressionManager.expressionsMap?vrm.expressionManager.expressionsMap:{};
+  console.log("AVAT expressions:",Object.keys(j).join(","));
+},undefined,err=>console.log("AVAT err:",err&&err.message));
+const VOW=["aa","ih","ou","ee","oh","a","i","u","e","o"];
+function tick(){requestAnimationFrame(tick);
+  if(!vrm)return;
+  const d=clock.getDelta(),t=clock.elapsedTime,st=window.JCORE||"idle";
+  if(document.getElementById("v-avatar").hidden)return;
+  fit();
+  const e=vrm.expressionManager;
+  if(e){
+    const set=(n,v)=>{try{e.setValue(n,v)}catch(_){}};
+    ["aa","ih","ou","ee","oh","a","i","u","e","o","surprised","relaxed","happy","sad","angry","blink","blinkLeft","blinkRight"].forEach(n=>set(n,0));
+    if(st==="speak"){const k=VOW[Math.floor(t*7)%5];set(VOW[k],.5+.3*Math.sin(t*9))}
+    if(st==="listen"){set("surprised",.55)}
+    if(st==="process"){set("relaxed",.8);set("ih",.15)}
+    if(st==="idle"){set("happy",.3)}
+    if(t>nextBlink){if(t<blinkUntil){set("blink",1)}else{blinkUntil=t+.14;nextBlink=t+2.4+Math.random()*2.6}}
+  }
+  const head=vrm.humanoid&&vrm.humanoid.getNormalizedBoneNode("head");
+  if(head){head.rotation.y=Math.sin(t*.6)*.18;head.rotation.x=(st==="process"?-.14:0)+Math.sin(t*.45)*.05}
+  vrm.update(d);
+  renderer.render(scene,cam);}
+tick();
+const qp=new URLSearchParams(location.search);
+if(qp.has("noboot")){const b=document.getElementById("boot");if(b)b.style.display="none"}
+if(qp.has("hold")){const i=new Image();i.src="/hold";i.style.display="none";document.body.appendChild(i)}
 </script>
 </body>
 </html>
