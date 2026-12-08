@@ -871,7 +871,7 @@ const scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(20,1,.1,20);cam.position.set(0,1.62,3.0);cam.lookAt(0,1.30,0);
 const sun=new THREE.DirectionalLight(0xbfe9ff,2.4);sun.position.set(1,2.4,1.6);scene.add(sun);
 scene.add(new THREE.AmbientLight(0x445566,1.6));
-let vrm=null;const clock=new THREE.Clock();let dpr=1,nextBlink=0,blinkUntil=0;
+let vrm=null,RIG=null;const clock=new THREE.Clock();let dpr=1,nextBlink=0,blinkUntil=0;const gaze={y:0,x:0,ty:0,tx:0,nt:0};
 function fit(){const r=cv.getBoundingClientRect();if(!r.width)return;dpr=Math.min(2,devicePixelRatio||1);
   const w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;renderer.setSize(w,h,false)}
@@ -879,6 +879,10 @@ function fit(){const r=cv.getBoundingClientRect();if(!r.width)return;dpr=Math.mi
 new GLTFLoader().register(p=>new VRMLoaderPlugin(p)).load("avatar/kai.vrm",g=>{
   vrm=g.userData.vrm;VRMUtils.rotateVRM0(vrm);vrm.scene.traverse(o=>{o.frustumCulled=false});
   scene.add(vrm.scene);
+  const H2=vrm.humanoid,gB=n=>H2&&H2.getNormalizedBoneNode(n);
+  RIG={lu:gB("leftUpperArm"),ru:gB("rightUpperArm"),ll:gB("leftLowerArm"),rl:gB("rightLowerArm"),sp:gB("spine"),ch:gB("chest"),hp:gB("hips")};
+  if(RIG.lu){RIG.lu.rotation.z=1.15;RIG.ru.rotation.z=-1.15}
+  if(RIG.ll){RIG.ll.rotation.x=-.14;RIG.rl.rotation.x=-.14}
   const j=vrm.expressionManager&&vrm.expressionManager.expressionsMap?vrm.expressionManager.expressionsMap:{};
   console.log("AVAT expressions:",Object.keys(j).join(","));
 },undefined,err=>console.log("AVAT err:",err&&err.message));
@@ -899,7 +903,17 @@ function tick(){requestAnimationFrame(tick);
     if(t>nextBlink){if(t<blinkUntil){set("blink",1)}else{blinkUntil=t+.14;nextBlink=t+2.4+Math.random()*2.6}}
   }
   const head=vrm.humanoid&&vrm.humanoid.getNormalizedBoneNode("head");
-  if(head){head.rotation.y=Math.sin(t*.6)*.18;head.rotation.x=(st==="process"?-.14:0)+Math.sin(t*.45)*.05}
+  if(head){
+    if(t>gaze.nt){gaze.ty=(Math.random()-.5)*.5;gaze.tx=(Math.random()-.35)*.22;gaze.nt=t+3+Math.random()*4}
+    const k=Math.min(1,d*2.2);gaze.y+=(gaze.ty-gaze.y)*k;gaze.x+=(gaze.tx-gaze.x)*k;
+    head.rotation.y=gaze.y+Math.sin(t*.6)*.1;head.rotation.x=(st==="process"?-.14:0)+gaze.x+Math.sin(t*.45)*.04}
+  if(RIG&&RIG.lu){const sw=Math.sin(t*.85)*.05;
+    RIG.lu.rotation.z=1.15-sw;RIG.ru.rotation.z=-1.15+sw;
+    if(RIG.ll){RIG.ll.rotation.x=-.14+Math.sin(t*1.05)*.03;RIG.rl.rotation.x=-.14+Math.sin(t*1.05+2.1)*.03}
+    if(RIG.sp)RIG.sp.rotation.x=Math.sin(t*1.25)*.02;
+    if(RIG.ch)RIG.ch.rotation.x=Math.sin(t*1.25)*.012;
+    if(RIG.hp){RIG.hp.rotation.y=Math.sin(t*.5)*.04;RIG.hp.rotation.x=Math.sin(t*1.25)*.01}
+    vrm.scene.position.y=Math.sin(t*1.25)*.006}
   vrm.update(d);
   renderer.render(scene,cam);}
 tick();
