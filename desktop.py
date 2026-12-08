@@ -8,7 +8,16 @@ import server
 def run_server():
     uvicorn.run(server.app, host="127.0.0.1", port=8000, log_level="warning")
 
-threading.Thread(target=run_server, daemon=True).start()
+def server_deja_la():
+    try:
+        requests.get("http://127.0.0.1:8000/api/stats", timeout=1); return True
+    except Exception:
+        return False
+
+if server_deja_la():
+    print("Serveur deja actif sur le port 8000 : on le reutilise")
+else:
+    threading.Thread(target=run_server, daemon=True).start()
 for _ in range(60):                      # on attend que le serveur réponde (max ~12 s)
     try:
         requests.get("http://127.0.0.1:8000/api/stats", timeout=1); break
