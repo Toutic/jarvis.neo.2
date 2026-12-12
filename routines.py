@@ -5,7 +5,7 @@ Une routine = un declencheur + une liste d'actions.
 Declencheurs : lancement d'un programme (process_start), heure fixe (heure),
 intervalle regulier (intervalle). Tout est journalise. Un arret d'urgence coupe tout.
 """
-import json, os, time, threading, datetime
+import json, os, re, time, threading, datetime
 
 import actions
 import journal
@@ -37,8 +37,40 @@ def _save(rs):
 def list_routines():
     return _load()
 
+TRIGGER_TYPES = {"process_start", "heure", "intervalle"}
+
+def _valid_trigger(tr):
+    """Un declencheur complet, sinon on refuse : pas de routine qui ne partirait jamais."""
+    if not isinstance(tr, dict) or tr.get("type") not in TRIGGER_TYPES:
+        return False
+    t = tr.get("type")
+    if t == "process_start" and not (tr.get("exe") or "").strip():
+        return False
+    if t == "heure" and not re.match(r"^([01]\d|2[0-3]):[0-5]\d$", (tr.get("time") or "").strip()):
+        return False
+    if t == "intervalle" and not (isinstance(tr.get("minutes"), int) or (str(tr.get("minutes", "")).strip().isdigit())):
+        return False
+    return True
+
+def _validate_actions(actions_list):
+    """Renvoie une erreur si une action n'est pas autorisee : SAFE_ACTIONS seulement,
+    commandes interdites toujours refusees. Ce filtre est la seule barriere du site."""
+    for a in (actions_list or []):
+        if not isinstance(a, dict) or not _allowed(a):
+            return False
+    return True
+
 def add_routine(nom, trigger, actions_list, enabled=True):
     nom = (nom or "routine").strip()[:60]
+    if not _valid_trigger(trigger or {}):
+        journal.log("routine_refusee", nom + " : declencheur invalide", ok=False)
+        return None
+    if not _validate_actions(actions_list or []):
+        journal.log("routine_refusee", nom + " : action non autorisee", ok=False)
+        return None
+    if not (actions_list or []):
+        journal.log("routine_refusee", nom + " : aucune action", ok=False)
+        return None
     r = {"id": "r" + str(int(time.time() * 1000) % 10000000),
          "nom": nom, "trigger": trigger, "actions": actions_list,
          "enabled": bool(enabled), "last_run": None}
@@ -80,6 +112,9 @@ def _allowed(a):
 
 def _exec_action(a, source="routine"):
     tool, args = a.get("tool", ""), dict(a.get("args") or {})
+    if not _allowed(a):
+        journal.log(tool, "action non autorisee dans une routine", source=source, ok=False)
+        return "action non autorisee : " + tool
     fn = getattr(actions, {"run_command_safe": "run_command_safe"}.get(tool, tool), None)
     if tool == "speak_line":
         try:
@@ -157,6 +192,18 @@ def resume():
     journal.log("reprise_automatisations", "")
     return {"ok": True, "automatisations": "actives"}
 
+def seed_defaults():
+    """Premier lancement : une routine prete (mais en pause) pour le jeu ETS2.
+    Steam n'y figure PAS : fermer Steam tuerait le jeu lui-meme."""
+    if _load(): return
+    add_routine("ETS2 : ferme le superflu",
+                {"type": "process_start", "exe": "eurotrucks2.exe"},
+                [{"tool": "close_app", "args": {"name": "chrome.exe"}},
+                 {"tool": "close_app", "args": {"name": "spotify.exe"}},
+                 {"tool": "notify", "args": {"title": "JARVIS",
+                        "message": "Mode jeu : les apps inutiles sont fermees."}}],
+                enabled=False)
+
 def start_poller(interval=5):
     seen, last_fire = set(), {}
     def loop():
@@ -164,4 +211,5 @@ def start_poller(interval=5):
             try: _check_once(seen, last_fire)
             except Exception: pass
             time.sleep(interval)
+    seed_defaults()
     threading.Thread(target=loop, daemon=True).start()

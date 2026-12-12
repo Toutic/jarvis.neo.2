@@ -5,7 +5,7 @@ Trois règles conservées : gratuit autant que possible, IA locale (Ollama) ou d
 
 ## Ce que Jarvis sait déjà faire
 
-- Comprendre le français naturel, tenir une conversation, poser une question quand il ne comprend pas (Groq, llama-3.3-70b).
+- Comprendre le français naturel, tenir une conversation, poser une question quand il ne comprend pas (Groq, gpt-oss-120b, avec secours local Ollama).
 - Voix : transcription locale + voix, push-to-talk (F9), mot d'activation « Jarvis » (nécessite une clé Groq), interruption.
 - Contrôle à distance complet via Telegram (quand le PC est allumé).
 - Outils : ouvrir/fermer des applications, volume, luminosité, captures d'écran, processus, fenêtres Windows, rappels, mémoire, raccourcis appris.
@@ -16,12 +16,13 @@ Trois règles conservées : gratuit autant que possible, IA locale (Ollama) ou d
 
 ## Prochaines étapes, par priorité
 
-1. **Routines / automatisation** (§5 du cahier) : « quand je lance ETS2, ferme les apps inutiles, active le profil de performances, ouvre mes outils ». Détection de lancement de processus (polling tasklist) + déclencheurs : lancement d'un programme, heure fixe, retour du PC de veille. Les routines vivent dans un JSON lu au démarrage, créées à la voix.
+1. ✅ **Routines / automatisation** (§5 du cahier) — FAIT : déclencheurs lancement de programme / heure fixe / intervalle, actions sûres, création à la voix ET par formulaire dans l'onglet AUTOMATISATIONS, routine ETS2 pré-créée (en pause), arrêt d'urgence. Sécurité durcie : seules les actions autorisées passent, refusées à la création ET à l'exécution. Reste possible : déclencheur « retour de veille », profils de performances.
 2. **Contrôle Windows approfondi** (§2) : clics et clavier (pyautogui), gestion des fenêtres (premier plan, redimensionner), tout en demandant confirmation avant toute action destructive.
 3. **Télémétrie ETS2 + HUD** (§8) : vitesse, régime, camion via la télémétrie réellement installée (branche ets2-companion). Jarvis n'affiche que ce qu'il reçoit vraiment, jamais d'inventé.
 4. **Mode créateur** (§9) : contrôle OBS (scènes, enregistrement), préparation du setup de streaming, détection des problèmes audio.
 5. **Journal et sécurité** (§13) : historique de chaque action dans un fichier lisible, confirmation avant suppressions ou redémarrage, blocage des commandes dangereuses, jamais d'accès administrateur permanent, arrêt d'urgence qui coupe toutes les automatisations.
-6. **IA locale en secours** (règle 2) : Ollama en relais si Internet tombe ou si le quota Groq sature.
+6. ✅ **IA locale en secours** (règle 2) — FAIT : Ollama relaie si Groq ne répond pas (conversation sans actions PC en mode local).
+7. ✅ **Voix et fiabilité** — FAIT : voix neurale Henri (edge-tts) par défaut avec secours Windows, alerte visible quand elle retombe en voix robotique, erreurs jamais lues à voix haute, modèle par défaut corrigé (gpt-oss-120b, l'ancien llama-3.3 a été fermé par Groq).
 
 ## Plus tard (pas maintenant)
 

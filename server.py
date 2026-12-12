@@ -303,6 +303,8 @@ async def api_routines_add(body: dict = {}):
     try:
         r = routines_mod.add_routine(body.get("nom", "routine"), body.get("trigger", {}),
                                      body.get("actions", []), bool(body.get("enabled", True)))
+        if not r:
+            return {"ok": False, "erreur": "routine refusee : declencheur invalide ou action non autorisee"}
         push({"type": "status", "text": "routine creee : " + r["nom"]})
         return {"ok": True, "routine": r}
     except Exception as e:
@@ -486,9 +488,25 @@ def speak(text):
     except Exception:
         try:
             _sapi(text)
+            _warn_degraded_voice()
         except Exception:
             pass
         return False
+
+_degraded_warned = False
+
+def _warn_degraded_voice():
+    """Une seule alerte si la voix neurale est indisponible : la voix Windows de secours
+    est bien plus robotique, il faut que Carl comprenne pourquoi elle sonne mal."""
+    global _degraded_warned
+    if _degraded_warned: return
+    _degraded_warned = True
+    try:
+        push({"type": "status",
+              "text": ("Voix de secours Windows utilisee (sonne robotique) : la voix neurale edge-tts "
+                       "n'a pas pu demarrer. Relance le PC ou verifie Internet ; details dans le journal.")})
+    except Exception:
+        pass
 
 def _tts_busy():
     try:

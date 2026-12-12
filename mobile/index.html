@@ -618,13 +618,38 @@ let autoTimer=null;
 function renderAuto(){
   $("tabview").innerHTML=`<h2>AUTOMATISATIONS · ROUTINES ET SUIVI</h2>
    <div class="memoB"><h3>Routines</h3><div id="autoroutines" class="memoL">Chargement...</div>
-   <p class="memoE">Crée-les à la voix : « Jarvis, quand je lance ETS2, ferme Chrome et Spotify, ouvre Discord. »</p></div>
+   <p class="memoE">Crée-les à la voix : « Jarvis, quand je lance ETS2, ferme Chrome et Spotify, ouvre Discord. » — ou ici, avec le formulaire.</p>
+   <div id="rform" style="margin-top:8px">
+    <input id="rf-nom" placeholder="Nom de la routine (ex : ETS2 mode jeu)" style="width:100%">
+    <select id="rf-t" style="width:100%;margin:6px 0">
+     <option value="process_start">Quand un programme se lance</option>
+     <option value="heure">À une heure fixe</option>
+     <option value="intervalle">Toutes les X minutes</option>
+    </select>
+    <input id="rf-exe" placeholder="Nom du programme (ex : eurotrucks2.exe)" style="width:100%">
+    <input id="rf-time" placeholder="Heure HH:MM (ex : 21:00)" style="width:100%;display:none">
+    <input id="rf-min" placeholder="Intervalle en minutes (ex : 30)" style="width:100%;display:none">
+    <div id="rf-acts"></div>
+    <div class="trow">
+     <select id="rf-tool" style="max-width:46%">
+      <option value="open_app">Ouvrir une app</option>
+      <option value="close_app">Fermer une app</option>
+      <option value="open_url">Ouvrir une page web</option>
+      <option value="notify">Notifier sur le PC</option>
+      <option value="speak_line">Dire à voix haute</option>
+      <option value="set_volume">Régler le volume</option>
+     </select>
+     <input id="rf-arg" placeholder="nom de l'app, URL, texte ou niveau">
+    </div>
+    <div class="trow"><button class="chip" id="rf-add">+ Ajouter cette action</button>
+    <button class="go" id="rf-go" style="max-width:220px">Créer la routine</button></div>
+   </div></div>
    <div class="memoB"><h3>ETS2 · télémétrie en direct</h3><div id="autoets2" class="memoL">Vérification...</div></div>
    <div class="memoB"><h3>OBS</h3><div id="autoobs" class="memoL">Vérification...</div></div>
    <div class="memoB"><h3>Journal des actions</h3><div id="autojournal" class="memoL">Chargement...</div></div>
    <div class="trow"><button class="go" id="autostopbtn" style="max-width:240px">ARRÊT D'URGENCE</button>
    <button class="go" id="autoresumebtn" style="max-width:200px">REPRENDRE</button></div>`;
-  loadRoutines();loadEts2();loadObs();loadJournal();
+  rfShow();rfRender();loadRoutines();loadEts2();loadObs();loadJournal();
   if(autoTimer)clearInterval(autoTimer);
   autoTimer=setInterval(()=>{if(curTab!=="auto"){clearInterval(autoTimer);autoTimer=null;return}loadEts2()},2000);
 }
@@ -648,6 +673,29 @@ async function loadJournal(){try{const j=await fetch("/api/journal?limit=15").th
   el.innerHTML=`<ul class="memoU">`+E.map(e=>`<li style="opacity:.85">${esc(e.ts)} · ${esc(e.source)} · ${esc(e.action)} ${e.ok?"":" · ÉCHEC"}</li>`).join("")+`</ul>`
  }catch(e){}}
 async function roOp(op,id){try{await fetch("/api/routines/"+id+"/"+op,{method:"POST"});loadRoutines();loadJournal()}catch(e){}}
+let rfActs=[];
+function rfToolArg(t){return {open_app:"nom de l'app",close_app:"nom de l'app",open_url:"URL",notify:"texte de la notification",speak_line:"phrase a dire",set_volume:"niveau 0-100"}[t]||"valeur"}
+function rfRender(){const el=$("rf-acts");if(!el)return;
+ el.innerHTML=rfActs.length?rfActs.map((a,i)=>`<div class="trow" style="font-size:12px;align-items:center">${esc(a.tool)} : ${esc(Object.values(a.args)[0]||"")} <button class="chip" data-rfrem="${i}">retirer</button></div>`).join(""):`<p class="memoE">Aucune action pour l'instant : ajoute-en au moins une.</p>`}
+function rfShow(){const el=$("rf-t");if(!el)return;const t=el.value;
+ $("rf-exe").style.display=t==="process_start"?"":"none";
+ $("rf-time").style.display=t==="heure"?"":"none";
+ $("rf-min").style.display=t==="intervalle"?"":"none";
+ const a=$("rf-arg");if(a)a.placeholder=rfToolArg($("rf-tool").value)}
+function rfCollect(){
+ const nom=($("rf-nom").value||"").trim()||"routine";const t=$("rf-t").value;
+ const tr={type:t};
+ if(t==="process_start")tr.exe=($("rf-exe").value||"").trim();
+ if(t==="heure")tr.time=($("rf-time").value||"").trim();
+ if(t==="intervalle")tr.minutes=parseInt($("rf-min").value)||30;
+ const acts=[];for(const a of rfActs){acts.push({tool:a.tool,args:a.args})}
+ return {nom:nom,trigger:tr,actions:acts}}
+async function rfCreate(){
+ if(!rfActs.length){alert("Ajoute au moins une action a la routine.");return}
+ const d=rfCollect();
+ try{const r=await fetch("/api/routines/add",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)});
+  const j=await r.json();if(!j.ok){alert("Refuse : "+(j.erreur||"action non autorisee"));return}
+  rfActs=[];rfRender();$("rf-nom").value="";loadRoutines();loadJournal()}catch(e){alert("Serveur injoignable.")}}
 async function loadModes(){try{const d=await fetch("/api/modes").then(r=>r.json());const el=$("moderow");if(!el)return;
  const M=[["normal","NORMAL"],["travail","TRAVAIL"],["jeu","JEU"],["appel","APPEL"]];
  el.innerHTML=M.map(m=>`<button class="vbtn" data-mo="${m[0]}" style="border-color:${d.mode===m[0]?'var(--on)':'transparent'};color:${d.mode===m[0]?'var(--on)':'inherit'}">${m[1]}</button>`).join("")+``
@@ -663,9 +711,15 @@ async function loadConseils(){try{const j=await fetch("/api/conseils").then(r=>r
 $("tabview").addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(b)quick(b.dataset.q);
   const r=e.target.closest("[data-ro]");if(!r)return;
   if(r.dataset.ro==="delete"){if(confirm("Supprimer cette routine ?"))roOp("delete",r.dataset.id)}else roOp(r.dataset.ro,r.dataset.id)});
+document.addEventListener("change",e=>{if(e.target.id==="rf-t"||e.target.id==="rf-tool")rfShow()});
 document.addEventListener("click",e=>{
   const mo=e.target.closest("[data-mo]");if(mo){fetch("/api/modes/"+mo.dataset.mo,{method:"POST"}).then(loadModes);return}
   const cs=e.target.closest("[data-cs]");if(cs){fetch("/api/conseils/"+cs.dataset.id+"/"+cs.dataset.cs,{method:"POST"}).then(loadConseils);return}
+  if(e.target.id==="rf-add"){const t=$("rf-tool").value,a=($("rf-arg").value||"").trim();if(!a)return;
+   const args=t==="set_volume"?{level:parseInt(a)||50}:t==="open_url"?{url:a}:t==="speak_line"?{text:a}:{name:a};
+   rfActs.push({tool:t,args:args});$("rf-arg").value="";rfRender()}
+  if(e.target.id==="rf-go")rfCreate();
+  const rfrem=e.target.closest("[data-rfrem]");if(rfrem){rfActs.splice(parseInt(rfrem.dataset.rfrem),1);rfRender()}
   if(e.target.id==="autostopbtn"){if(confirm("Arrêter TOUTES les automatisations ?"))fetch("/api/autostop",{method:"POST"}).then(loadAutoSafe)}
   if(e.target.id==="autoresumebtn")fetch("/api/autoresume",{method:"POST"}).then(loadAutoSafe)});
 function quick(t){$("input").value=t;send()}
