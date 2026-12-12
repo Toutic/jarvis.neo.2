@@ -238,6 +238,8 @@ body.tabopen #tabview{display:block}
 #askname .tt{font-size:15px;letter-spacing:.2em;color:#fff;text-shadow:0 0 12px var(--glow)}
 #askname .ss{margin:10px 0 18px;font-size:11.5px;letter-spacing:.12em;color:#8ab}
 #askname input{background:transparent;border:1px solid rgba(79,216,255,.5);color:#fff;padding:10px 14px;font-family:inherit;font-size:15px;text-align:center;width:230px;outline:none;border-radius:6px}
+#rform input,#rform select{background:rgba(8,26,44,.8);border:1px solid var(--line);color:var(--text);padding:9px 12px;font-family:inherit;font-size:13px;outline:none;border-radius:6px;margin-bottom:6px}
+#rform select option{background:#081a2c;color:#bfe9ff}
 #askname input:focus{border-color:var(--cyan);box-shadow:0 0 12px rgba(79,216,255,.35)}
 #askname button{display:block;margin:14px auto 0;background:rgba(79,216,255,.12);border:1px solid var(--cyan);color:var(--cyan);font-family:inherit;font-size:11px;letter-spacing:.25em;padding:9px 22px;cursor:pointer;border-radius:6px}
 #hello{position:fixed;inset:0;z-index:201;display:flex;align-items:center;justify-content:center;pointer-events:none;transition:opacity 1.2s}
@@ -625,6 +627,7 @@ function renderAuto(){
      <option value="process_start">Quand un programme se lance</option>
      <option value="heure">À une heure fixe</option>
      <option value="intervalle">Toutes les X minutes</option>
+     <option value="reveil">Au retour de veille du PC</option>
     </select>
     <input id="rf-exe" placeholder="Nom du programme (ex : eurotrucks2.exe)" style="width:100%">
     <input id="rf-time" placeholder="Heure HH:MM (ex : 21:00)" style="width:100%;display:none">
@@ -834,6 +837,7 @@ function waveLoop(){const cv=$("wave");if(!cv)return;const ctx=cv.getContext("2d
 orbLoop();waveLoop();
 /* vue de depart : ?vue= puis memoire locale */
 let startView=null;try{startView=new URLSearchParams(location.search).get("vue")}catch(e){}
+try{const qo=new URLSearchParams(location.search).get("onglet");if(qo)setTimeout(()=>showTab(qo),400)}catch(e){}
 setView(startView||(function(){try{return localStorage.getItem("jview")}catch(e){return null}})()||"plan");
 /* ---------- ÉTAT ---------- */
 async function refreshState(){

@@ -37,7 +37,7 @@ def _save(rs):
 def list_routines():
     return _load()
 
-TRIGGER_TYPES = {"process_start", "heure", "intervalle"}
+TRIGGER_TYPES = {"process_start", "heure", "intervalle", "reveil"}
 
 def _valid_trigger(tr):
     """Un declencheur complet, sinon on refuse : pas de routine qui ne partirait jamais."""
@@ -145,11 +145,18 @@ def run_now(rid):
             return {"ok": True, "resultats": outs}
     return {"ok": False, "erreur": "routine introuvable"}
 
-def _check_once(seen, last_fire):
+def _check_once(seen, last_fire, interval=5):
     """Un passage du poller : declenche ce qui doit partir. Modifie seen/last_fire."""
     if _state["stopped"]: return
     now = time.time()
+    prev = _state.get("last_check") or now
+    _state["last_check"] = now
+    woke = (now - prev) > interval * 4 + 10   # le processus a ete suspendu : le PC sort de veille
     for r in _load():
+        if not r.get("enabled"): continue
+        tr = r.get("trigger") or {}
+        if woke and tr.get("type") == "reveil":
+            run_now(r["id"])
         if not r.get("enabled"): continue
         tr = r.get("trigger") or {}
         t = tr.get("type")
@@ -208,7 +215,7 @@ def start_poller(interval=5):
     seen, last_fire = set(), {}
     def loop():
         while True:
-            try: _check_once(seen, last_fire)
+            try: _check_once(seen, last_fire, interval)
             except Exception: pass
             time.sleep(interval)
     seed_defaults()

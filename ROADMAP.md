@@ -16,7 +16,7 @@ Trois règles conservées : gratuit autant que possible, IA locale (Ollama) ou d
 
 ## Prochaines étapes, par priorité
 
-1. ✅ **Routines / automatisation** (§5 du cahier) — FAIT : déclencheurs lancement de programme / heure fixe / intervalle, actions sûres, création à la voix ET par formulaire dans l'onglet AUTOMATISATIONS, routine ETS2 pré-créée (en pause), arrêt d'urgence. Sécurité durcie : seules les actions autorisées passent, refusées à la création ET à l'exécution. Reste possible : déclencheur « retour de veille », profils de performances.
+1. ✅ **Routines / automatisation** (§5 du cahier) — FAIT : déclencheurs lancement de programme / heure fixe / intervalle, actions sûres, création à la voix ET par formulaire, déclencheur retour de veille dans l'onglet AUTOMATISATIONS, routine ETS2 pré-créée (en pause), arrêt d'urgence. Sécurité durcie : seules les actions autorisées passent, refusées à la création ET à l'exécution. Reste possible : profils de performances.
 2. **Contrôle Windows approfondi** (§2) : clics et clavier (pyautogui), gestion des fenêtres (premier plan, redimensionner), tout en demandant confirmation avant toute action destructive.
 3. **Télémétrie ETS2 + HUD** (§8) : vitesse, régime, camion via la télémétrie réellement installée (branche ets2-companion). Jarvis n'affiche que ce qu'il reçoit vraiment, jamais d'inventé.
 4. **Mode créateur** (§9) : contrôle OBS (scènes, enregistrement), préparation du setup de streaming, détection des problèmes audio.
