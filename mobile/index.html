@@ -630,6 +630,14 @@ function renderAuto(){
      <option value="reveil">Au retour de veille du PC</option>
     </select>
     <input id="rf-exe" placeholder="Nom du programme (ex : eurotrucks2.exe)" style="width:100%">
+    <div id="rf-killbox" style="display:none;margin-top:6px">
+     <div class="trow" style="align-items:center">
+      <input id="rf-kill" placeholder="App à fermer (ex : chrome.exe)" style="flex:1">
+      <button class="chip" id="rf-killadd" style="max-width:120px">+ Fermer</button>
+     </div>
+     <div id="rf-kills"></div>
+     <div class="trow" style="font-size:11px"><button class="chip" data-rfquick="chrome.exe">chrome.exe</button><button class="chip" data-rfquick="spotify.exe">spotify.exe</button><button class="chip" data-rfquick="edge.exe">edge.exe</button></div>
+    </div>
     <input id="rf-time" placeholder="Heure HH:MM (ex : 21:00)" style="width:100%;display:none">
     <input id="rf-min" placeholder="Intervalle en minutes (ex : 30)" style="width:100%;display:none">
     <div id="rf-acts"></div>
@@ -658,7 +666,10 @@ function renderAuto(){
 }
 async function loadRoutines(){try{const j=await fetch("/api/routines").then(r=>r.json());const el=$("autoroutines");
   const R=j.routines||[];if(!R.length){el.innerHTML=`<p class="memoE">Aucune routine pour l'instant.</p>`;return}
-  el.innerHTML=R.map(r=>`<div class="memoB" style="margin-bottom:8px"><b>${esc(r.nom)}</b> · ${r.enabled?"activée":"en pause"} · ${esc(JSON.stringify(r.trigger))}<br>
+  const TR=r=>{const t=r.trigger||{};return t.type==="process_start"?"quand "+(t.exe||"?")+" se lance":t.type==="heure"?"à "+(t.time||"?"):t.type==="intervalle"?"toutes les "+(t.minutes||"?")+" min":t.type==="reveil"?"au retour de veille du PC":"?"};
+ const AC=r=>{const A=r.actions||[];return A.length?A.map(a=>{const v=Object.values(a.args||{})[0]||"";
+   return a.tool==="close_app"?"ferme "+v:a.tool==="open_app"?"ouvre "+v:a.tool==="open_url"?"ouvre la page "+v:a.tool==="notify"?"notifie : "+v:a.tool==="speak_line"?"dit : "+v:a.tool==="set_volume"?"volume "+v:a.tool+" "+v}).join(", "):"aucune action"};
+ el.innerHTML=R.map(r=>`<div class="memoB" style="margin-bottom:8px"><b>${esc(r.nom)}</b> · ${r.enabled?"activée":"en pause"} · ${esc(TR(r))}<br><span style="font-size:12px;opacity:.9">${esc(AC(r))}</span><br>
    <button class="chip" data-ro="run" data-id="${r.id}">Lancer</button>
    <button class="chip" data-ro="toggle" data-id="${r.id}">${r.enabled?"Mettre en pause":"Réactiver"}</button>
    <button class="chip" data-ro="delete" data-id="${r.id}">Supprimer</button></div>`).join("")
@@ -677,11 +688,16 @@ async function loadJournal(){try{const j=await fetch("/api/journal?limit=15").th
  }catch(e){}}
 async function roOp(op,id){try{await fetch("/api/routines/"+id+"/"+op,{method:"POST"});loadRoutines();loadJournal()}catch(e){}}
 let rfActs=[];
+let rfKill=[];
+function rfKillAdd(v){v=(v||"").trim().toLowerCase();if(!v)return;if(!rfKill.some(x=>x===v))rfKill.push(v);rfKRender()}
+function rfKRender(){const el=$("rf-kills");if(!el)return;
+ el.innerHTML=rfKill.length?rfKill.map((k,i)=>`<div class="trow" style="font-size:12px;align-items:center">ferme ${esc(k)} <button class="chip" data-rfkrem="${i}">retirer</button></div>`).join(""):`<p class="memoE">Aucune app à fermer pour l'instant.</p>`}
 function rfToolArg(t){return {open_app:"nom de l'app",close_app:"nom de l'app",open_url:"URL",notify:"texte de la notification",speak_line:"phrase a dire",set_volume:"niveau 0-100"}[t]||"valeur"}
 function rfRender(){const el=$("rf-acts");if(!el)return;
  el.innerHTML=rfActs.length?rfActs.map((a,i)=>`<div class="trow" style="font-size:12px;align-items:center">${esc(a.tool)} : ${esc(Object.values(a.args)[0]||"")} <button class="chip" data-rfrem="${i}">retirer</button></div>`).join(""):`<p class="memoE">Aucune action pour l'instant : ajoute-en au moins une.</p>`}
 function rfShow(){const el=$("rf-t");if(!el)return;const t=el.value;
  $("rf-exe").style.display=t==="process_start"?"":"none";
+ if($("rf-killbox"))$("rf-killbox").style.display=t==="process_start"?"":"none";
  $("rf-time").style.display=t==="heure"?"":"none";
  $("rf-min").style.display=t==="intervalle"?"":"none";
  const a=$("rf-arg");if(a)a.placeholder=rfToolArg($("rf-tool").value)}
@@ -691,14 +707,15 @@ function rfCollect(){
  if(t==="process_start")tr.exe=($("rf-exe").value||"").trim();
  if(t==="heure")tr.time=($("rf-time").value||"").trim();
  if(t==="intervalle")tr.minutes=parseInt($("rf-min").value)||30;
- const acts=[];for(const a of rfActs){acts.push({tool:a.tool,args:a.args})}
+ const acts=rfKill.map(k=>({tool:"close_app",args:{name:k}}));
+ for(const a of rfActs){acts.push({tool:a.tool,args:a.args})}
  return {nom:nom,trigger:tr,actions:acts}}
 async function rfCreate(){
- if(!rfActs.length){alert("Ajoute au moins une action a la routine.");return}
+ if(!rfActs.length&&!rfKill.length){alert("Ajoute au moins une action a la routine.");return}
  const d=rfCollect();
  try{const r=await fetch("/api/routines/add",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)});
   const j=await r.json();if(!j.ok){alert("Refuse : "+(j.erreur||"action non autorisee"));return}
-  rfActs=[];rfRender();$("rf-nom").value="";loadRoutines();loadJournal()}catch(e){alert("Serveur injoignable.")}}
+  rfActs=[];rfKill=[];rfRender();rfKRender();$("rf-nom").value="";if($("rf-kill"))$("rf-kill").value="";loadRoutines();loadJournal()}catch(e){alert("Serveur injoignable.")}}
 async function loadModes(){try{const d=await fetch("/api/modes").then(r=>r.json());const el=$("moderow");if(!el)return;
  const M=[["normal","NORMAL"],["travail","TRAVAIL"],["jeu","JEU"],["appel","APPEL"]];
  el.innerHTML=M.map(m=>`<button class="vbtn" data-mo="${m[0]}" style="border-color:${d.mode===m[0]?'var(--on)':'transparent'};color:${d.mode===m[0]?'var(--on)':'inherit'}">${m[1]}</button>`).join("")+``
@@ -718,6 +735,9 @@ document.addEventListener("change",e=>{if(e.target.id==="rf-t"||e.target.id==="r
 document.addEventListener("click",e=>{
   const mo=e.target.closest("[data-mo]");if(mo){fetch("/api/modes/"+mo.dataset.mo,{method:"POST"}).then(loadModes);return}
   const cs=e.target.closest("[data-cs]");if(cs){fetch("/api/conseils/"+cs.dataset.id+"/"+cs.dataset.cs,{method:"POST"}).then(loadConseils);return}
+  const kq=e.target.closest("[data-rfquick]");if(kq){rfKillAdd(kq.dataset.rfquick);return}
+  if(e.target.id==="rf-killadd"){const v=($("rf-kill").value||"").trim();if(!v)return;rfKillAdd(v);$("rf-kill").value="";return}
+  const kfrem=e.target.closest("[data-rfkrem]");if(kfrem){rfKill.splice(parseInt(kfrem.dataset.rfkrem),1);rfKRender()}
   if(e.target.id==="rf-add"){const t=$("rf-tool").value,a=($("rf-arg").value||"").trim();if(!a)return;
    const args=t==="set_volume"?{level:parseInt(a)||50}:t==="open_url"?{url:a}:t==="speak_line"?{text:a}:t==="notify"?{title:"JARVIS",message:a}:t==="key_press"||t==="media_key"?{key:a}:{name:a};
    rfActs.push({tool:t,args:args});$("rf-arg").value="";rfRender()}
