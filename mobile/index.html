@@ -719,7 +719,7 @@ document.addEventListener("click",e=>{
   const mo=e.target.closest("[data-mo]");if(mo){fetch("/api/modes/"+mo.dataset.mo,{method:"POST"}).then(loadModes);return}
   const cs=e.target.closest("[data-cs]");if(cs){fetch("/api/conseils/"+cs.dataset.id+"/"+cs.dataset.cs,{method:"POST"}).then(loadConseils);return}
   if(e.target.id==="rf-add"){const t=$("rf-tool").value,a=($("rf-arg").value||"").trim();if(!a)return;
-   const args=t==="set_volume"?{level:parseInt(a)||50}:t==="open_url"?{url:a}:t==="speak_line"?{text:a}:{name:a};
+   const args=t==="set_volume"?{level:parseInt(a)||50}:t==="open_url"?{url:a}:t==="speak_line"?{text:a}:t==="notify"?{title:"JARVIS",message:a}:t==="key_press"||t==="media_key"?{key:a}:{name:a};
    rfActs.push({tool:t,args:args});$("rf-arg").value="";rfRender()}
   if(e.target.id==="rf-go")rfCreate();
   const rfrem=e.target.closest("[data-rfrem]");if(rfrem){rfActs.splice(parseInt(rfrem.dataset.rfrem),1);rfRender()}
