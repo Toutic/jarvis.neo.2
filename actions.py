@@ -12,6 +12,22 @@ try:
     pyautogui.FAILSAFE = False
 except Exception:
     pyautogui = None
+
+_SCREEN_ENSURED = False
+def _ensure_screen():
+    """Installe pyautogui a la volee si absent (Windows seulement, une fois)."""
+    global pyautogui, _SCREEN_ENSURED
+    if pyautogui or _SCREEN_ENSURED or not IS_WIN: return pyautogui is not None
+    _SCREEN_ENSURED = True
+    try:
+        subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "pyautogui"],
+                       timeout=240, check=False)
+        import pyautogui as _p
+        _p.FAILSAFE = False
+        pyautogui = _p
+    except Exception:
+        pass
+    return pyautogui is not None
 try:
     import mss
 except Exception:
@@ -295,22 +311,82 @@ def clipboard(action="get", text=""):
         return pyperclip.paste() or "(vide)"
     except Exception as e: return f"Presse-papiers indisponible : {e}"
 
+HOTKEY_KEYS = set("abcdefghijklmnopqrstuvwxyz0123456789") | {
+    "ctrl", "control", "alt", "altgr", "shift", "win", "cmd", "command", "option",
+    "enter", "return", "esc", "escape", "tab", "space", "backspace", "delete", "del",
+    "insert", "home", "end", "pageup", "pagedown", "up", "down", "left", "right",
+    "capslock", "numlock", "printscreen", "volumeup", "volumedown", "volumemute",
+    "playpause", "nexttrack", "prevtrack", "stop", "plus", "minus"}
+HOTKEY_KEYS |= {f"f{i}" for i in range(1, 21)}
+
+def _valid_hotkey(combo):
+    """True si le raccourci ne contient que des touches connues (4 max)."""
+    try: keys = [k.strip() for k in str(combo).lower().split("+") if k.strip()]
+    except Exception: return None
+    if not keys or len(keys) > 4: return None
+    if not all(k in HOTKEY_KEYS for k in keys): return None
+    return keys
+
+def _clamp_xy(x, y):
+    """Coordonnees entieres, bornees a la taille de l'ecran si connue."""
+    try: x, y = int(x), int(y)
+    except Exception: return None
+    if x < 0 or y < 0: return None
+    try:
+        w, h = pyautogui.size()
+        x, y = min(x, int(w)), min(y, int(h))
+    except Exception:
+        if x > 20000 or y > 20000: return None
+    return x, y
+
 def key_press(key):
-    if not pyautogui: return "Contrôle clavier indisponible."
-    pyautogui.press(key); return f"Touche {key} envoyée."
+    if not _ensure_screen() and not pyautogui: return "Contrôle clavier indisponible."
+    try: pyautogui.press(str(key)); return f"Touche {key} envoyée."
+    except Exception as e: return f"Touche impossible : {e}"
 
 def type_text(text):
-    if not pyautogui: return "Contrôle clavier indisponible."
-    pyautogui.typewrite(text, interval=0.01); return "Texte tapé."
+    if not _ensure_screen() and not pyautogui: return "Contrôle clavier indisponible."
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", str(text))[:500]
+    if not text: return "Rien à taper."
+    try: pyautogui.typewrite(text, interval=0.01); return f"Texte tapé ({len(text)} caractères)."
+    except Exception as e: return f"Frappe impossible : {e}"
 
-def mouse(action="click", x=0, y=0):
-    if not pyautogui: return "Contrôle souris indisponible."
-    if action == "move": pyautogui.moveTo(int(x), int(y), duration=0.2)
-    elif action == "click": pyautogui.click(int(x), int(y))
-    elif action == "doubleclick": pyautogui.doubleClick(int(x), int(y))
-    elif action == "rightclick": pyautogui.rightClick(int(x), int(y))
-    elif action == "scroll": pyautogui.scroll(int(y) if y else -3)
-    return f"Souris : {action}."
+def mouse(action="click", x=0, y=0, duration=0.2):
+    if not _ensure_screen() and not pyautogui: return "Contrôle souris indisponible."
+    if action == "scroll":
+        amt = int(y) if y else -3
+        try: pyautogui.scroll(amt); return f"Défilement {amt}."
+        except Exception as e: return f"Défilement impossible : {e}"
+    pos = _clamp_xy(x, y)
+    if not pos: return "Coordonnées invalides."
+    x, y = pos
+    try:
+        if action == "move": pyautogui.moveTo(x, y, duration=float(duration) or 0.2)
+        elif action == "click": pyautogui.click(x, y)
+        elif action == "doubleclick": pyautogui.doubleClick(x, y)
+        elif action == "rightclick": pyautogui.rightClick(x, y)
+        else: return "Action souris inconnue (move, click, doubleclick, rightclick, scroll)."
+    except Exception as e: return f"Souris impossible : {e}"
+    return f"Souris : {action} en ({x}, {y})."
+
+def drag(x1, y1, x2, y2, button="left", duration=0.5):
+    """Glisser-deposer : souris au point de depart, bouton enfonce, deplace, relache."""
+    if not _ensure_screen() and not pyautogui: return "Contrôle souris indisponible."
+    a, b = _clamp_xy(x1, y1), _clamp_xy(x2, y2)
+    if not a or not b: return "Coordonnées invalides."
+    if str(button) not in ("left", "right"): return "Bouton : left ou right."
+    try:
+        pyautogui.moveTo(a[0], a[1], duration=0.15)
+        pyautogui.dragTo(b[0], b[1], duration=max(0.1, float(duration)), button=button)
+    except Exception as e: return f"Glissement impossible : {e}"
+    return f"Glissé de ({a[0]}, {a[1]}) vers ({b[0]}, {b[1]})."
+
+def screen_size():
+    try:
+        w, h = pyautogui.size()
+        return f"Écran : {int(w)} x {int(h)} pixels."
+    except Exception:
+        return "Taille d'écran indisponible."
 
 def media_key(key):
     if not pyautogui: return "Contrôle média indisponible."
@@ -452,10 +528,64 @@ def type_into(target, text):
 
 def hotkey(combo):
     """Raccourci clavier, ex: 'ctrl+s', 'win+d', 'alt+tab', 'ctrl+shift+esc'."""
-    if not pyautogui: return "Contrôle clavier indisponible."
-    keys = [k.strip() for k in combo.lower().split("+")]
-    pyautogui.hotkey(*keys)
+    if not _ensure_screen() and not pyautogui: return "Contrôle clavier indisponible."
+    keys = _valid_hotkey(combo)
+    if not keys: return "Raccourci refusé : touches inconnues ou trop de touches (4 max)."
+    try: pyautogui.hotkey(*keys)
+    except Exception as e: return f"Raccourci impossible : {e}"
     return f"Raccourci {combo} envoyé."
+
+MACRO_MAX_STEPS = 20
+MACRO_DO = ("click", "doubleclick", "rightclick", "move", "drag", "scroll", "press", "type",
+            "hotkey", "wait", "click_text", "type_into", "clipboard_set", "focus_window")
+
+def macro(steps, pause=0.25):
+    """Enchaîne plusieurs actions écran en une seule passe (tâches complexes).
+    steps = liste JSON d'étapes {"do": ...} : click/doubleclick/rightclick/move (x,y),
+    drag (x1,y1,x2,y2), scroll (amount), press (key), type (text), hotkey (combo),
+    wait (ms), click_text (target), type_into (target,text), clipboard_set (text),
+    focus_window (nom). S'arrête à la première étape en échec, rapport complet."""
+    if isinstance(steps, str):
+        try: steps = json.loads(steps)
+        except Exception: return "Macro refusée : JSON invalide."
+    if not isinstance(steps, list) or not steps: return "Macro refusée : liste vide."
+    if len(steps) > MACRO_MAX_STEPS:
+        return f"Macro refusée : {len(steps)} étapes demandées, maximum {MACRO_MAX_STEPS}."
+    if not _ensure_screen() and not pyautogui: return "Contrôle écran indisponible (macro non exécutée)."
+    res, ok_all, bad = [], True, ""
+    for i, st in enumerate(steps, 1):
+        if not isinstance(st, dict):
+            ok_all, bad = False, f"étape {i} invalide (pas un objet)"; break
+        do = str(st.get("do", "")).lower()
+        if do not in MACRO_DO:
+            ok_all, bad = False, f"étape {i} inconnue : {do} (autorisées : {', '.join(MACRO_DO)})"; break
+        try:
+            if do == "click": out = mouse("click", st.get("x", 0), st.get("y", 0))
+            elif do == "doubleclick": out = mouse("doubleclick", st.get("x", 0), st.get("y", 0))
+            elif do == "rightclick": out = mouse("rightclick", st.get("x", 0), st.get("y", 0))
+            elif do == "move": out = mouse("move", st.get("x", 0), st.get("y", 0))
+            elif do == "drag": out = drag(st.get("x1", 0), st.get("y1", 0), st.get("x2", 0), st.get("y2", 0))
+            elif do == "scroll": out = mouse("scroll", y=st.get("amount", -3))
+            elif do == "press": out = key_press(st.get("key", ""))
+            elif do == "type": out = type_text(st.get("text", ""))
+            elif do == "hotkey": out = hotkey(st.get("combo", ""))
+            elif do == "wait":
+                time.sleep(min(10.0, max(0.05, float(st.get("ms", 300))) / 1000.0)); out = "attente faite"
+            elif do == "click_text": out = click_text(st.get("target", ""))
+            elif do == "type_into": out = type_into(st.get("target", ""), st.get("text", ""))
+            elif do == "clipboard_set": out = clipboard(action="set", text=str(st.get("text", ""))[:2000])
+            elif do == "focus_window": out = fenetre(action="focus", nom=st.get("nom", ""))
+        except Exception as e:
+            out = f"erreur : {e}"
+        low = str(out).lower()
+        if (not low) or any(t in low for t in ("refus", "erreur", "impossible", "invalide", "inconnue", "indisponible", "contrôle", "pas trouvé", "échec")):
+            ok_all, bad = False, f"étape {i} ({do}) a échoué : {low[:150]}"
+            res.append(f"{i}. {do} : {out}")
+            break
+        res.append(f"{i}. {do} : {out}")
+        if i < len(steps) and pause: time.sleep(pause)
+    return (("Macro terminée (" + str(len(res)) + "/" + str(len(steps)) + " étapes) : ")
+            if ok_all else "MACRO ARRÊTÉE, " + bad + " — ") + " | ".join(res)
 
 SHORTCUTS_FILE = os.path.join(DATA_DIR, "shortcuts.json")
 def learn_shortcut(name, keys, context=""):
