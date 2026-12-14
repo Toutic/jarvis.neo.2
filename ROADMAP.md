@@ -14,6 +14,9 @@ Trois règles conservées : gratuit autant que possible, IA locale (Ollama) ou d
 - Interface : HUD JARVIS style Iron Man, panneau de commande, onglets SYSTÈME / APPS / MÉMO / RAPPELS.
 - Pont vers Fo (fo_bridge.py) : les tâches lourdes ou externes passent par Fo.
 
+## Mode sentinelle (14 déc) - FAIT
+Webcam (mouvement) : alarme si quelqu'un ENTRE dans la pièce. Armé avec un code secret (appli mobile ou ordre à Jarvis), désactivable UNIQUEMENT par code (jamais à la voix seule) + code de secours généré une seule fois à l'activation. Anti-fausses alertes : calibration du fond, adaptation lente à la lumière, 15 s de grâce à l'armement, 90 s de repos entre alertes, sensibilité faible/normal/haute. Intrusion : alarme sonore + voix + journal, fermeture de toutes les applis (liste système préservée) et verrouillage de la session Windows. 3 codes faux = pause 2 min. Re-armé au redémarrage du serveur. Sans webcam : refus net (pas de fausse fonction). API /api/sentinelle (+/on +/off), outil agent sentinelle, carte dans AUTOMATISATIONS.
+
 ## Prochaines étapes, par priorité
 
 1. ✅ **Routines / automatisation** (§5 du cahier) — FAIT : déclencheurs lancement de programme / heure fixe / intervalle, actions sûres, création à la voix ET par formulaire, déclencheur retour de veille dans l'onglet AUTOMATISATIONS, routine ETS2 pré-créée (en pause), arrêt d'urgence. Sécurité durcie : seules les actions autorisées passent, refusées à la création ET à l'exécution. Reste possible : profils de performances.
