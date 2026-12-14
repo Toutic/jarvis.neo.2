@@ -663,7 +663,7 @@ function renderAuto(){
    <div class="memoB"><h3>Journal des actions</h3><div id="autojournal" class="memoL">Chargement...</div></div>
    <div class="trow"><button class="go" id="autostopbtn" style="max-width:240px">ARRÊT D'URGENCE</button>
    <button class="go" id="autoresumebtn" style="max-width:200px">REPRENDRE</button></div>`;
-  rfShow();rfRender();loadRoutines();loadEts2();loadObs();loadJournal();loadSentinelle();if($("cam-view"))$("cam-view").onclick=camView;
+  rfShow();rfRender();loadRoutines();loadEts2();loadObs();loadJournal();loadSentinelle();if($("cam-view"))$("cam-view").onclick=camView;if($("cam-dire-btn"))$("cam-dire-btn").onclick=camDire;if($("cam-dire"))$("cam-dire").onkeydown=e=>{if(e.key==="Enter")camDire()};
   if(autoTimer)clearInterval(autoTimer);
   autoTimer=setInterval(()=>{if(curTab!=="auto"){clearInterval(autoTimer);autoTimer=null;return}loadEts2()},2000);
 }
@@ -678,6 +678,7 @@ async function loadSentinelle(){try{const st=await fetch("/api/sentinelle").then
  else{el.innerHTML=`<p class="memoE">Sentinelle inactive. Le code est déjà enregistré.</p>
   <div class="trow"><input id="st-code" type="password" placeholder="Code secret" style="flex:1"><select id="st-sens" style="max-width:130px"><option value="faible">Peu sensible</option><option value="normal" selected>Normal</option><option value="haute">Très sensible</option></select></div>
   <div class="trow"><label style="font-size:12px"><input type="checkbox" id="st-lock" checked> Fermer toutes les applis à l'intrusion</label><button class="go" id="st-on" style="max-width:160px">ARMER LA SENTINELLE</button></div>`;}
+ if(st.derniere_alarme){el.insertAdjacentHTML("beforeend",`<p class="memoE" style="font-size:11px">Dernière alarme : ${esc(st.derniere_alarme.quand)} · ${esc(st.derniere_alarme.quoi)}</p>`)}
  const on=$("st-on");if(on)on.onclick=async()=>{const code=$("st-code").value.trim();if(!code)return alert("Choisis un code secret d'abord.");
   const r=await fetch("/api/sentinelle/on",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,sensitivity:$("st-sens")?$("st-sens").value:"normal",lock_apps:$("st-lock")?$("st-lock").checked:true})}).then(r=>r.json());
   if(r.ok){let m="Sentinelle armée. Tu as 15 secondes pour quitter la pièce.";if(r.code_secours)m="NOTE CE CODE DE SECOURS SUR TON TÉLÉPHONE MAINTENANT : "+r.code_secours+"\n\n"+m;alert(m);}
@@ -686,8 +687,11 @@ async function loadSentinelle(){try{const st=await fetch("/api/sentinelle").then
   const r=await fetch("/api/sentinelle/off",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code})}).then(r=>r.json());
   if(r.ok)alert("Sentinelle désactivée.");else alert(r.erreur||"Code refusé.");loadSentinelle()}
  }catch(e){const el=$("sentinelbox");if(el)el.innerHTML=`<p class="memoE">Serveur injoignable.</p>`}}
+async function camDire(){const inp=$("cam-dire");if(!inp)return;const t=inp.value.trim();if(!t)return;
+ try{const r=await fetch("/api/dire",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({texte:t})});const j=await r.json().catch(()=>({}));
+ if(r.ok){inp.value="";const d=$("cam-dire");if(d)d.placeholder="C'est dit ✓ (Tu peux recommencer)";}else{inp.value="";inp.placeholder=j.erreur||"Impossible";}}catch(e){inp.placeholder="PC pas joignable"}}
 async function camView(){const el=$("campc");if(!el)return;
- el.innerHTML=`<img id="camimg" src="/api/camera/stream" alt="Vue webcam" style="width:100%;border-radius:8px;border:1px solid var(--line)"><div class="trow"><button class="chip" id="cam-stop">Fermer</button><span style="font-size:11px;opacity:.8">5 images par seconde. La sentinelle se met en pause pendant la vue.</span></div>`;
+ el.innerHTML=`<img id="camimg" src="/api/camera/stream" alt="Vue webcam" style="width:100%;border-radius:8px;border:1px solid var(--line)"><div class="trow"><button class="chip" id="cam-stop">Fermer</button><span style="font-size:11px;opacity:.8">5 images par seconde. La sentinelle continue de surveiller pendant la vue.</span></div><div class="trow"><input id="cam-dire" placeholder="Faire parler Jarvis dans la pièce..." maxlength="300"><button class="chip" id="cam-dire-btn">Parler</button></div>`;
  const img=$("camimg");img.onerror=()=>{el.innerHTML=`<p class="memoE">Webcam pas accessible (pas de caméra, ou utilisée par un autre programme). Réessaie.</p><button class="chip" id="cam-view">Réessayer</button>`;const b=$("cam-view");if(b)b.onclick=camView};
  const st=$("cam-stop");if(st)st.onclick=()=>{el.innerHTML=`<button class="chip" id="cam-view">Voir la caméra en direct</button>`;const b=$("cam-view");if(b)b.onclick=camView}}
 async function loadRoutines(){try{const j=await fetch("/api/routines").then(r=>r.json());const el=$("autoroutines");

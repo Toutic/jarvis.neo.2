@@ -33,8 +33,6 @@ _state = {}
 _lock = threading.Lock()
 _watcher = None
 _vue_users = 0
-_pause_evt = threading.Event()      # la vue demande la camera -> sentinelle en pause
-_cam_free_evt = threading.Event(); _cam_free_evt.set()   # camera libre (pas tenue par la sentinelle)
 _cam_users_lock = threading.Lock()
 
 def _load():
@@ -111,9 +109,17 @@ def _stop_camera():
 
 def _alarm(reason):
     """Quelqu'un est entre : alerte sonore, voix, journal, verrouillage."""
+    _state["derniere_alarme"] = {"quand": time.strftime("%Y-%m-%d %H:%M:%S"), "quoi": reason}
+    _save()
     try:
         import journal
         journal.log("sentinelle", "ALERTE : " + reason, source="sentinelle")
+    except Exception:
+        pass
+    try:
+        import server as _s
+        threading.Thread(target=_s.tg_send, daemon=True,
+                         args=("ALERTE SENTINELLE : " + reason,)).start()
     except Exception:
         pass
     def beep_loop():
@@ -171,29 +177,23 @@ def _lock_apps():
 # ---------------- veille ----------------
 
 def vue_acquire():
-    """La vue camera demande la webcam : la sentinelle se met en pause."""
+    """La vue camera utilise la meme webcam que la sentinelle, sans l'arreter."""
     global _vue_users
     with _cam_users_lock:
         _vue_users += 1
-        _pause_evt.set()
-    for _ in range(16):          # ~4 s max : le temps que la sentinelle lache
-        if _cam_free_evt.wait(0.25): break
-    with _cam_users_lock:
         if _cam is None:
             if not _start_camera():
-                vue_release()
+                _vue_users -= 1
                 return False
         return True
 
 def vue_release():
-    """La vue rend la webcam ; la sentinelle reprendra toute seule."""
+    """La vue rend la webcam (la sentinelle, elle, garde la sienne)."""
     global _vue_users
     with _cam_users_lock:
         _vue_users = max(0, _vue_users - 1)
-        if _vue_users == 0:
-            _pause_evt.clear()
-            if not _state.get("active"):
-                _stop_camera()
+        if _vue_users == 0 and not _state.get("active"):
+            _stop_camera()
 
 def _watch_loop():
     global _bg
@@ -203,34 +203,25 @@ def _watch_loop():
     fail = 0
     while _state.get("active"):
         time.sleep(0.5)
-        if _pause_evt.is_set():
-            # la vue camera regarde : on lache la webcam le temps necessaire
-            _stop_camera()
-            _cam_free_evt.set()
-            while _pause_evt.is_set() and _state.get("active"):
-                time.sleep(0.4)
-            if not _state.get("active"):
-                _cam_free_evt.set(); return
-            fail = 0
-            continue
         if time.time() - _state["armed_at"] < GRACE_S: continue
         if _cam is None:
             if not _start_camera():
                 fail += 1
                 if fail >= 40:   # ~40 s sans image : on previent et on coupe
-                    _state["active"] = False; _save(); _cam_free_evt.set()
+                    _state["active"] = False; _save()
                     try:
                         import server as _s
                         _s.speak("Sentinelle arrêtée : la caméra ne répond plus.")
                     except Exception: pass
                     return
                 continue
-            _cam_free_evt.clear()
             fail = 0
             continue
         gray = _grab_pair()
         if gray is None:
-            _stop_camera(); _cam_free_evt.set()
+            # on ne coupe pas la webcam si quelqu'un la regarde a distance
+            if _vue_users == 0:
+                _stop_camera()
             continue
         if _bg is None:            # filet de securite : premiere image = fond
             _bg = gray; continue
@@ -318,6 +309,9 @@ def deactivate(code):
         _state["failed"] = 0
         _state["cooldown_until"] = 0
         _save()
+        with _cam_users_lock:
+            if _vue_users == 0:
+                _stop_camera()
         try:
             import journal
             journal.log("sentinelle", "désactivée avec le code", source="sentinelle")

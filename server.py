@@ -568,12 +568,31 @@ def telegram_loop():
                         continue
                 if not text:
                     continue
+                cfg = _config()
+                if cfg.get("telegram_chat_id") != cid:
+                    cfg["telegram_chat_id"] = cid
+                    with open(os.path.join(BASE, "config.json"), "w", encoding="utf-8") as f:
+                        json.dump(cfg, f, ensure_ascii=False, indent=2)
                 push({"type": "status", "text": "Ordre recu de Telegram : " + text[:80]})
                 out = run_agent(text) or "..."
                 for part in _chunk(out):
                     requests.post(api + "/sendMessage", timeout=20, json={"chat_id": cid, "text": part})
         except Exception:
             time.sleep(5)
+
+def tg_send(text):
+    """Envoie un message a Carl sur Telegram (si le bot est branche)."""
+    cfg = _config()
+    tok = cfg.get("telegram_token", "")
+    cid = cfg.get("telegram_chat_id", "")
+    if not tok or not cid:
+        return False
+    try:
+        requests.post("https://api.telegram.org/bot" + tok + "/sendMessage",
+                      timeout=20, json={"chat_id": cid, "text": text[:4000]})
+        return True
+    except Exception:
+        return False
 
 # --- micro : detection de voix (VAD), tout en local ---
 def _rms(a):
@@ -815,6 +834,21 @@ async def api_adresses():
         pass
     return {"locales": ips, "tailscale": _tailscale_ip(),
             "port": int(os.environ.get("JARVIS_PORT", "8000"))}
+
+
+@app.post("/api/dire")
+async def api_dire(body: dict):
+    """Faire parler Jarvis sur le PC (interphone) : pour parler a quelqu'un dans la piece."""
+    texte = (body.get("texte") or "").strip()
+    if not texte:
+        return JSONResponse({"erreur": "Aucun texte"}, status_code=400)
+    texte = texte[:300]
+    threading.Thread(target=speak, args=(texte,), daemon=True).start()
+    try:
+        journal_mod.log("interphone", "Jarvis a dit : " + texte, source="mobile")
+    except Exception:
+        pass
+    return {"ok": True, "dit": texte}
 
 
 @app.get("/api/camera/shot")
