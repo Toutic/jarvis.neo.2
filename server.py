@@ -3,7 +3,7 @@
 import asyncio, json, os, re, shutil, socket, subprocess, threading, time
 import requests
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 import uvicorn
 from agent import Agent, _config, actions
