@@ -427,6 +427,7 @@ body.tabopen #tabview{display:block}
   <div class="spanel">
     <h3>PARAMÈTRES</h3>
     <p class="memoE" id="cfgLiaison"></p>
+    <p class="memoE" id="cfgAdresses"></p>
     <label>Clé API Groq</label>
     <input type="password" id="cfgKey" placeholder="gsk_..." autocomplete="off">
     <div class="hint" id="cfgKeyState">--</div>
@@ -656,12 +657,13 @@ function renderAuto(){
     <button class="go" id="rf-go" style="max-width:220px">Créer la routine</button></div>
    </div></div>
    <div class="memoB"><h3>Mode sentinelle</h3><div id="sentinelbox" class="memoL">Vérification...</div></div>
+   <div class="memoB"><h3>Caméra du PC</h3><div id="campc" class="memoL"><button class="chip" id="cam-view">Voir la caméra en direct</button></div></div>
    <div class="memoB"><h3>ETS2 · télémétrie en direct</h3><div id="autoets2" class="memoL">Vérification...</div></div>
    <div class="memoB"><h3>OBS</h3><div id="autoobs" class="memoL">Vérification...</div></div>
    <div class="memoB"><h3>Journal des actions</h3><div id="autojournal" class="memoL">Chargement...</div></div>
    <div class="trow"><button class="go" id="autostopbtn" style="max-width:240px">ARRÊT D'URGENCE</button>
    <button class="go" id="autoresumebtn" style="max-width:200px">REPRENDRE</button></div>`;
-  rfShow();rfRender();loadRoutines();loadEts2();loadObs();loadJournal();loadSentinelle();
+  rfShow();rfRender();loadRoutines();loadEts2();loadObs();loadJournal();loadSentinelle();if($("cam-view"))$("cam-view").onclick=camView;
   if(autoTimer)clearInterval(autoTimer);
   autoTimer=setInterval(()=>{if(curTab!=="auto"){clearInterval(autoTimer);autoTimer=null;return}loadEts2()},2000);
 }
@@ -684,6 +686,10 @@ async function loadSentinelle(){try{const st=await fetch("/api/sentinelle").then
   const r=await fetch("/api/sentinelle/off",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code})}).then(r=>r.json());
   if(r.ok)alert("Sentinelle désactivée.");else alert(r.erreur||"Code refusé.");loadSentinelle()}
  }catch(e){const el=$("sentinelbox");if(el)el.innerHTML=`<p class="memoE">Serveur injoignable.</p>`}}
+async function camView(){const el=$("campc");if(!el)return;
+ el.innerHTML=`<img id="camimg" src="/api/camera/stream" alt="Vue webcam" style="width:100%;border-radius:8px;border:1px solid var(--line)"><div class="trow"><button class="chip" id="cam-stop">Fermer</button><span style="font-size:11px;opacity:.8">5 images par seconde. La sentinelle se met en pause pendant la vue.</span></div>`;
+ const img=$("camimg");img.onerror=()=>{el.innerHTML=`<p class="memoE">Webcam pas accessible (pas de caméra, ou utilisée par un autre programme). Réessaie.</p><button class="chip" id="cam-view">Réessayer</button>`;const b=$("cam-view");if(b)b.onclick=camView};
+ const st=$("cam-stop");if(st)st.onclick=()=>{el.innerHTML=`<button class="chip" id="cam-view">Voir la caméra en direct</button>`;const b=$("cam-view");if(b)b.onclick=camView}}
 async function loadRoutines(){try{const j=await fetch("/api/routines").then(r=>r.json());const el=$("autoroutines");
   const R=j.routines||[];if(!R.length){el.innerHTML=`<p class="memoE">Aucune routine pour l'instant.</p>`;return}
   const TR=r=>{const t=r.trigger||{};return t.type==="process_start"?"quand "+(t.exe||"?")+" se lance":t.type==="heure"?"à "+(t.time||"?"):t.type==="intervalle"?"toutes les "+(t.minutes||"?")+" min":t.type==="reveil"?"au retour de veille du PC":"?"};
@@ -936,6 +942,7 @@ async function toggleMode(){const nx=mode==="off"?"suggest":(mode==="suggest"?"a
   $("modeTgl").textContent="MODE : "+(nx==="off"?"OFF":nx.toUpperCase());
   $("modeTgl").className="tgl"+(nx!=="off"?" on":"");addMsg("sys","Mode initiatives : "+nx)}catch(e){}}
 async function openSettings(){$("settings").hidden=false;$("cfgLiaison").textContent="Adresse de liaison pour l'application Android : "+location.host;
+ try{const j=await fetch("/api/adresses").then(r=>r.json());let t="Autres adresses possibles : "+(j.locales||[]).map(ip=>ip+":"+j.port).join(" · ");if(j.tailscale)t+="\nTailscale (accès de n'importe où) : "+j.tailscale+":"+j.port;$("cfgAdresses").textContent=t;$("cfgAdresses").style.whiteSpace="pre-line"}catch(e){}
   try{const j=await (await fetch("/api/config")).json();
     $("cfgKeyState").textContent=j.groq_key_set?("Clé enregistrée : "+j.groq_masked):"Aucune clé enregistrée — colle-la ci-dessus";
     $("cfgMode").value=j.initiative_mode||"suggest";

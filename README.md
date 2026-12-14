@@ -128,6 +128,15 @@ Gestion : "Jarvis, liste mes modules", "Jarvis, supprime le module X".
 Les modules tournent en local sur ton PC : le code reste dans modules/, tu peux l'ouvrir et le corriger.
 Prochaine etape : Jarvis teste lui-meme un module en lancant le jeu et en verifiant le resultat avec sa vision.
 
+## Accéder à Jarvis de n'importe où (Tailscale)
+
+Par défaut l'app marche sur ton Wi-Fi (téléphone et PC sur le même réseau). Pour y accéder de n'importe où (lycée, 4G, vacances), utilise Tailscale : c'est gratuit et ça marche comme un câble entre ton téléphone et ton PC.
+
+1. Sur le PC : `winget install tailscale.tailscale`, puis ouvre Tailscale et connecte-toi avec un compte (Google accepté).
+2. Sur le téléphone : installe l'app Tailscale, connecte-toi avec le MÊME compte.
+3. Lance Jarvis, ouvre PARAMÈTRES : l'adresse Tailscale s'affiche automatiquement (une adresse en 100.x.x.x).
+4. Dans l'app, tape cette adresse une seule fois. C'est réglé : Jarvis répond de partout, tant que le PC est allumé.
+
 ## App Android (APK)
 
 `apk/jarvis-neo-2.apk` : l'app mobile qui se connecte à Jarvis sur le PC.

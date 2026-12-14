@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """JARVIS NEO 2 - Serveur : API + app mobile (PWA) + WebSocket temps réel."""
-import asyncio, json, os, shutil, subprocess, threading, time
+import asyncio, json, os, re, shutil, socket, subprocess, threading, time
 import requests
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -772,3 +772,94 @@ async def api_sentinelle_on(body: dict = {}):
 @app.post("/api/sentinelle/off")
 async def api_sentinelle_off(body: dict = {}):
     return sentinelle_mod.deactivate(body.get("code", ""))
+
+
+def _tailscale_ip():
+    """Adresse Tailscale du PC si l'outil est installe, sinon via ipconfig."""
+    import shutil as _sh
+    cmd = _sh.which("tailscale")
+    if not cmd and os.path.exists(r"C:\\Program Files\\Tailscale\\tailscale.exe"):
+        cmd = r"C:\\Program Files\\Tailscale\\tailscale.exe"
+    try:
+        if cmd:
+            out = subprocess.run([cmd, "ip", "-4"], capture_output=True, text=True, timeout=5).stdout.strip()
+            if out: return out.split()[0]
+    except Exception:
+        pass
+    try:
+        if os.name == "nt":
+            out = subprocess.run(["ipconfig"], capture_output=True, text=True, timeout=5).stdout
+            m = re.findall(r"(\d+\.\d+\.\d+\.\d+)", out)
+            for ip in m:
+                a, b = ip.split(".")[:2]
+                if a == "100" and 64 <= int(b) <= 127: return ip
+    except Exception:
+        pass
+    return None
+
+
+@app.get("/api/adresses")
+async def api_adresses():
+    """Toutes les adresses ou joindre Jarvis : reseau local + Tailscale."""
+    ips = []
+    try:
+        st = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        st.connect(("8.8.8.8", 80)); ips.append(st.getsockname()[0]); st.close()
+    except Exception:
+        pass
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None):
+            ip = info[4][0]
+            if ip.startswith(("192.168.", "10.", "172.")) and ip not in ips: ips.append(ip)
+    except Exception:
+        pass
+    return {"locales": ips, "tailscale": _tailscale_ip(),
+            "port": int(os.environ.get("JARVIS_PORT", "8000"))}
+
+
+@app.get("/api/camera/shot")
+async def api_camera_shot():
+    import cv2, sentinelle as _S
+    if not _S.vue_acquire():
+        return JSONResponse({"erreur": "Webcam indisponible"}, status_code=503)
+    try:
+        ok, img = _S._cam.read()
+        if not ok or img is None:
+            return JSONResponse({"erreur": "Image indisponible"}, status_code=503)
+        ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 70])
+        if not ok:
+            return JSONResponse({"erreur": "Encodage impossible"}, status_code=503)
+        return Response(content=buf.tobytes(), media_type="image/jpeg")
+    finally:
+        _S.vue_release()
+
+
+@app.get("/api/camera/stream")
+async def api_camera_stream():
+    """Vue en direct de la webcam : MJPEG, utilisable dans <img src=...>."""
+    import cv2, sentinelle as _S, time as _t
+
+    def gen():
+        if not _S.vue_acquire():
+            yield b"--frame\r\nContent-Type: text/plain\r\n\r\nwebcam indisponible\r\n\r\n"
+            return
+        blanks = 0
+        try:
+            while True:
+                try:
+                    ok, img = _S._cam.read()
+                except Exception:
+                    ok, img = False, None
+                if not ok or img is None:
+                    blanks += 1
+                    if blanks > 40: return
+                    _t.sleep(0.5); continue
+                blanks = 0
+                ok2, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 70])
+                if ok2:
+                    yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + buf.tobytes() + b"\r\n"
+                _t.sleep(0.2)
+        finally:
+            _S.vue_release()
+
+    return StreamingResponse(gen(), media_type="multipart/x-mixed-replace; boundary=frame")
