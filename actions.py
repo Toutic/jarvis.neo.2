@@ -828,3 +828,29 @@ def conseil(action="list", id=None):
         return c.apply(id) if action == "apply" else c.dismiss(id)
     except Exception as e:
         return f"Conseil impossible : {e}"
+
+def sentinelle(action="status", code="", sensitivity="normal"):
+    """Mode sentinelle : alarme si quelqu'un entre dans la piece (webcam)."""
+    import json as _json
+    import sentinelle as _s
+    action = (action or "status").lower()
+    if action == "on":
+        if not _s.status().get("code_set") and not code:
+            return "Pour activer la sentinelle, il faut d'abord choisir un code secret (4 caracteres minimum). Dis-le moi ou passe par l'application."
+        r = _s.activate(code, sensitivity)
+        if r.get("ok"):
+            out = f"Sentinelle armée. Surveillance de la pièce dans {r.get('grace_s')} secondes, sors tranquille."
+            if r.get("code_secours"):
+                out += f" CODE DE SECOURS (à noter sur ton téléphone, montré une seule fois) : {r['code_secours']}"
+            return out
+        return r.get("erreur", "Activation impossible.")
+    if action == "off":
+        if not code:
+            return "Code secret requis pour désactiver la sentinelle (à la voix ou à l'écrit)."
+        r = _s.deactivate(code)
+        return "Sentinelle désactivée." if r.get("ok") else r.get("erreur", "Code refusé.")
+    st = _s.status()
+    if st.get("active"):
+        return f"Sentinelle ACTIVE (sensibilité {st['sensitivity']}). Désactivation uniquement par le code secret ou l'application."
+    return "Sentinelle inactive."
+

@@ -13,6 +13,7 @@ import ets2 as ets2_mod
 import obs as obs_mod
 import modes as modes_mod
 import conseil as conseil_mod
+import sentinelle as sentinelle_mod
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
@@ -26,6 +27,11 @@ async def lifespan(app):
     routines_mod.start_poller(5)
     try:
         modes_mod.start_auto()
+    except Exception:
+        pass
+    try:
+        if sentinelle_mod.start():
+            speak("Sentinelle réactivée. La pièce est sous surveillance.")
     except Exception:
         pass
     try:
@@ -750,3 +756,19 @@ def wake_loop():
 
 threading.Thread(target=telegram_loop, daemon=True).start()
 threading.Thread(target=wake_loop, daemon=True).start()
+
+
+@app.get("/api/sentinelle")
+async def api_sentinelle():
+    return sentinelle_mod.status()
+
+
+@app.post("/api/sentinelle/on")
+async def api_sentinelle_on(body: dict = {}):
+    return sentinelle_mod.activate(body.get("code", ""), body.get("sensitivity", "normal"),
+                                   body.get("lock_apps", True))
+
+
+@app.post("/api/sentinelle/off")
+async def api_sentinelle_off(body: dict = {}):
+    return sentinelle_mod.deactivate(body.get("code", ""))

@@ -655,15 +655,35 @@ function renderAuto(){
     <div class="trow"><button class="chip" id="rf-add">+ Ajouter cette action</button>
     <button class="go" id="rf-go" style="max-width:220px">Créer la routine</button></div>
    </div></div>
+   <div class="memoB"><h3>Mode sentinelle</h3><div id="sentinelbox" class="memoL">Vérification...</div></div>
    <div class="memoB"><h3>ETS2 · télémétrie en direct</h3><div id="autoets2" class="memoL">Vérification...</div></div>
    <div class="memoB"><h3>OBS</h3><div id="autoobs" class="memoL">Vérification...</div></div>
    <div class="memoB"><h3>Journal des actions</h3><div id="autojournal" class="memoL">Chargement...</div></div>
    <div class="trow"><button class="go" id="autostopbtn" style="max-width:240px">ARRÊT D'URGENCE</button>
    <button class="go" id="autoresumebtn" style="max-width:200px">REPRENDRE</button></div>`;
-  rfShow();rfRender();loadRoutines();loadEts2();loadObs();loadJournal();
+  rfShow();rfRender();loadRoutines();loadEts2();loadObs();loadJournal();loadSentinelle();
   if(autoTimer)clearInterval(autoTimer);
   autoTimer=setInterval(()=>{if(curTab!=="auto"){clearInterval(autoTimer);autoTimer=null;return}loadEts2()},2000);
 }
+async function loadSentinelle(){try{const st=await fetch("/api/sentinelle").then(r=>r.json());const el=$("sentinelbox");if(!el)return;
+ if(st.cooldown>0){el.innerHTML=`<p class="memoE">Trop d'essais : réessaie dans ${st.cooldown} s.</p>`;return}
+ if(!st.code_set&&!st.active){el.innerHTML=`<p class="memoE">Choisis un code secret (4 caractères min). Sans lui, personne ne peut désactiver la sentinelle, pas même à la voix.</p>
+  <div class="trow"><input id="st-code" type="password" placeholder="Code secret" style="flex:1"><select id="st-sens" style="max-width:130px"><option value="faible">Peu sensible</option><option value="normal" selected>Normal</option><option value="haute">Très sensible</option></select></div>
+  <div class="trow"><label style="font-size:12px"><input type="checkbox" id="st-lock" checked> Fermer toutes les applis à l'intrusion</label><button class="go" id="st-on" style="max-width:160px">ARMER LA SENTINELLE</button></div>`;}
+ else if(st.active){el.innerHTML=`<p class="memoE" style="color:var(--on)">SENTINELLE ACTIVE · sensibilité ${esc(st.sensitivity)}${st.lock_apps?" · applis verrouillées à l'intrusion":""}${st.camera===false?" · caméra coupée !":""}</p>
+  <div class="trow"><input id="st-code" type="password" placeholder="Code secret pour désactiver" style="flex:1"><button class="go" id="st-off" style="max-width:180px">DÉSACTIVER</button></div>
+  <p class="memoE" style="font-size:11px">Seul le code (ou le code de secours) désactive. La voix ne suffit pas.</p>`;}
+ else{el.innerHTML=`<p class="memoE">Sentinelle inactive. Le code est déjà enregistré.</p>
+  <div class="trow"><input id="st-code" type="password" placeholder="Code secret" style="flex:1"><select id="st-sens" style="max-width:130px"><option value="faible">Peu sensible</option><option value="normal" selected>Normal</option><option value="haute">Très sensible</option></select></div>
+  <div class="trow"><label style="font-size:12px"><input type="checkbox" id="st-lock" checked> Fermer toutes les applis à l'intrusion</label><button class="go" id="st-on" style="max-width:160px">ARMER LA SENTINELLE</button></div>`;}
+ const on=$("st-on");if(on)on.onclick=async()=>{const code=$("st-code").value.trim();if(!code)return alert("Choisis un code secret d'abord.");
+  const r=await fetch("/api/sentinelle/on",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,sensitivity:$("st-sens")?$("st-sens").value:"normal",lock_apps:$("st-lock")?$("st-lock").checked:true})}).then(r=>r.json());
+  if(r.ok){let m="Sentinelle armée. Tu as 15 secondes pour quitter la pièce.";if(r.code_secours)m="NOTE CE CODE DE SECOURS SUR TON TÉLÉPHONE MAINTENANT : "+r.code_secours+"\n\n"+m;alert(m);}
+  else alert(r.erreur||"Activation impossible.");loadSentinelle()};
+ const off=$("st-off");if(off)off.onclick=async()=>{const code=$("st-code").value.trim();if(!code)return alert("Entre le code secret.");
+  const r=await fetch("/api/sentinelle/off",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code})}).then(r=>r.json());
+  if(r.ok)alert("Sentinelle désactivée.");else alert(r.erreur||"Code refusé.");loadSentinelle()}
+ }catch(e){const el=$("sentinelbox");if(el)el.innerHTML=`<p class="memoE">Serveur injoignable.</p>`}}
 async function loadRoutines(){try{const j=await fetch("/api/routines").then(r=>r.json());const el=$("autoroutines");
   const R=j.routines||[];if(!R.length){el.innerHTML=`<p class="memoE">Aucune routine pour l'instant.</p>`;return}
   const TR=r=>{const t=r.trigger||{};return t.type==="process_start"?"quand "+(t.exe||"?")+" se lance":t.type==="heure"?"à "+(t.time||"?"):t.type==="intervalle"?"toutes les "+(t.minutes||"?")+" min":t.type==="reveil"?"au retour de veille du PC":"?"};
