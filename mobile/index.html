@@ -691,13 +691,55 @@ async function camDire(){const inp=$("cam-dire");if(!inp)return;const t=inp.valu
  try{const r=await fetch("/api/dire",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({texte:t})});const j=await r.json().catch(()=>({}));
  if(r.ok){inp.value="";const d=$("cam-dire");if(d)d.placeholder="C'est dit ✓ (Tu peux recommencer)";}else{inp.value="";inp.placeholder=j.erreur||"Impossible";}}catch(e){inp.placeholder="PC pas joignable"}}
 async function camView(){const el=$("campc");if(!el)return;
- el.innerHTML=`<img id="camimg" src="/api/camera/stream" alt="Vue webcam" style="width:100%;border-radius:8px;border:1px solid var(--line)"><div class="trow"><button class="chip" id="cam-stop">Fermer</button><span style="font-size:11px;opacity:.8">5 images par seconde. La sentinelle continue de surveiller pendant la vue.</span></div><div class="trow"><input id="cam-dire" placeholder="Faire parler Jarvis dans la pièce..." maxlength="300"><button class="chip" id="cam-dire-btn">Parler</button></div>`;
+ el.innerHTML=`<img id="camimg" src="/api/camera/stream" alt="Vue webcam" style="width:100%;border-radius:8px;border:1px solid var(--line)"><div class="trow"><button class="chip" id="cam-stop">Fermer</button><span style="font-size:11px;opacity:.8">5 images par seconde. La sentinelle continue de surveiller pendant la vue.</span></div><div class="trow"><input id="cam-dire" placeholder="Faire parler Jarvis dans la pièce..." maxlength="300"><button class="chip" id="cam-dire-btn">Parler</button></div><div class="trow"><button class="chip" id="cam-parle" style="flex:1">🎙🎙 Appuie pour parler</button></div>`;
  let camTries=0;
  const img=$("camimg");
  img.onload=()=>{camTries=0};
  img.onerror=()=>{camTries++;if(camTries<10){setTimeout(()=>{const i=$("camimg");if(i)i.src="/api/camera/stream?r="+Date.now()},2500)}
   else{el.innerHTML=`<p class="memoE">Webcam pas accessible (pas de caméra, ou utilisée par un autre programme). Réessaie.</p><button class="chip" id="cam-view">Réessayer</button>`;const b=$("cam-view");if(b)b.onclick=camView}};
- const st=$("cam-stop");if(st)st.onclick=()=>{el.innerHTML=`<button class="chip" id="cam-view">Voir la caméra en direct</button>`;const b=$("cam-view");if(b)b.onclick=camView}}
+ const st=$("cam-stop");if(st)st.onclick=()=>{el.innerHTML=`<button class="chip" id="cam-view">Voir la caméra en direct</button>`;const b=$("cam-view");if(b)b.onclick=camView};
+ const parle=$("cam-parle");
+ if(parle){
+  const native=!!(window.Liaison&&Liaison.recStart&&Liaison.recStop);
+  let parCtx=null,parNode=null,parStream=null,parChunks=[],parRec=false;
+  const parleIdle=()=>{parle.textContent="\u{1F399}\u{1F399} Appuie pour parler"};
+  const down=async e=>{e.preventDefault();if(parRec)return;
+   if(native){Liaison.recStart();parle.textContent="\u{1F399}\u{1F399} J\u2019écoute, relâche pour envoyer";parRec=true;return}
+   try{
+    parStream=await navigator.mediaDevices.getUserMedia({audio:true});
+    parCtx=new (window.AudioContext||window.webkitAudioContext)();
+    const src=parCtx.createMediaStreamSource(parStream);
+    parNode=parCtx.createScriptProcessor(4096,1,1);parChunks=[];
+    parNode.onaudioprocess=ev=>{if(parRec)parChunks.push(new Float32Array(ev.inputBuffer.getChannelData(0)))};
+    src.connect(parNode);parNode.connect(parCtx.destination);
+    parRec=true;parle.textContent="\u{1F399}\u{1F399} J\u2019écoute, relâche pour envoyer";
+   }catch(err){parle.textContent="\u{1F399}\u{1F399} Micro refusé";setTimeout(parleIdle,1800)}
+  };
+  const up=e=>{e.preventDefault();if(!parRec)return;parRec=false;
+   if(native){Liaison.recStop();parle.textContent="\u{1F399}\u{1F399} Envoi…";setTimeout(parleIdle,3000);return}
+   try{
+    if(parNode){try{parNode.disconnect()}catch(_){}parNode=null}
+    if(parStream){parStream.getTracks().forEach(t=>t.stop());parStream=null}
+    if(!parCtx){parleIdle();return}
+    const sr=parCtx.sampleRate;
+    let n=0;for(const c of parChunks)n+=c.length;
+    if(n<3200){parleIdle();try{parCtx.close()}catch(_){}parCtx=null;return}
+    let all=new Float32Array(n),off=0;for(const c of parChunks){all.set(c,off);off+=c.length}
+    const ratio=sr/16000,outLen=Math.floor(n/ratio),out=new Int16Array(outLen);
+    for(let i=0;i<outLen;i++){const a=Math.floor(i*ratio),b=Math.min(n-1,Math.floor((i+1)*ratio));let sm=0,cnt=0;for(let k=a;k<=b;k++){sm+=all[k];cnt++}const v=(cnt?sm/cnt:0)*32767;out[i]=Math.max(-32767,Math.min(32767,v))}
+    const wav=new ArrayBuffer(44+outLen*2),dv=new DataView(wav);
+    const ws=(o,t)=>{for(let i=0;i<t.length;i++)dv.setUint8(o+i,t.charCodeAt(i))};
+    ws(0,"RIFF");dv.setUint32(4,36+outLen*2,true);ws(8,"WAVE");ws(12,"fmt ");dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,16000,true);dv.setUint32(28,32000,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);ws(36,"data");dv.setUint32(40,outLen*2,true);
+    for(let i=0;i<outLen;i++)dv.setInt16(44+i*2,out[i],true);
+    parle.textContent="\u{1F399}\u{1F399} Envoi…";
+    fetch("/api/parle/audio",{method:"POST",headers:{"Content-Type":"audio/wav"},body:wav})
+     .then(()=>parleIdle()).catch(()=>{parle.textContent="\u{1F399}\u{1F399} PC pas joignable";setTimeout(parleIdle,2200)});
+    try{parCtx.close()}catch(_){}
+    parCtx=null;
+   }catch(err){parle.textContent="\u{1F399}\u{1F399} Erreur";setTimeout(parleIdle,1800)}
+  };
+  parle.addEventListener("pointerdown",down);parle.addEventListener("pointerup",up);parle.addEventListener("pointercancel",up);parle.addEventListener("pointerleave",up);
+ }}
 async function loadRoutines(){try{const j=await fetch("/api/routines").then(r=>r.json());const el=$("autoroutines");
   const R=j.routines||[];if(!R.length){el.innerHTML=`<p class="memoE">Aucune routine pour l'instant.</p>`;return}
   const TR=r=>{const t=r.trigger||{};return t.type==="process_start"?"quand "+(t.exe||"?")+" se lance":t.type==="heure"?"à "+(t.time||"?"):t.type==="intervalle"?"toutes les "+(t.minutes||"?")+" min":t.type==="reveil"?"au retour de veille du PC":"?"};

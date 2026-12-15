@@ -2,7 +2,7 @@
 """JARVIS NEO 2 - Serveur : API + app mobile (PWA) + WebSocket temps réel."""
 import asyncio, json, os, re, shutil, socket, subprocess, threading, time
 import requests
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 import uvicorn
@@ -849,6 +849,47 @@ async def api_dire(body: dict):
     except Exception:
         pass
     return {"ok": True, "dit": texte}
+
+
+@app.post("/api/parle/audio")
+async def api_parle_audio(request: Request):
+    """Interphone : le micro du téléphone (WAV) est joué sur les haut-parleurs du PC."""
+    data = await request.body()
+    if not data or len(data) < 100:
+        return JSONResponse({"erreur": "Audio vide"}, status_code=400)
+    import io, wave, tempfile, pygame
+    try:
+        w = wave.open(io.BytesIO(data), "rb")
+        nch, sw, fr = w.getnchannels(), w.getsampwidth(), w.getframerate()
+        pcm = w.readframes(w.getnframes())
+        w.close()
+    except Exception:
+        return JSONResponse({"erreur": "Audio illisible (WAV attendu)"}, status_code=400)
+    if not pcm:
+        return JSONResponse({"erreur": "Audio vide"}, status_code=400)
+    tmp = os.path.join(tempfile.gettempdir(), "jarvis_parle.wav")
+    ow = wave.open(tmp, "wb")
+    ow.setnchannels(nch); ow.setsampwidth(sw); ow.setframerate(fr)
+    ow.writeframes(pcm); ow.close()
+    def _play():
+        try:
+            import pygame
+            if not pygame.mixer.get_init():
+                pygame.mixer.init()
+            try:
+                pygame.mixer.music.stop()
+            except Exception:
+                pass
+            pygame.mixer.music.load(tmp)
+            pygame.mixer.music.play()
+        except Exception as e:
+            print("parle/audio :", e)
+    threading.Thread(target=_play, daemon=True).start()
+    try:
+        journal_mod.log("interphone", "Carl a parlé à travers la caméra (" + str(len(pcm) // (2 * nch)) + " échantillons)", source="mobile")
+    except Exception:
+        pass
+    return {"ok": True, "secondes": round(len(pcm) / (sw * nch * fr), 1)}
 
 
 @app.get("/api/camera/shot")
