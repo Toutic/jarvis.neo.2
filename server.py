@@ -938,3 +938,11 @@ async def api_camera_stream():
             _S.vue_release()
 
     return StreamingResponse(gen(), media_type="multipart/x-mixed-replace; boundary=frame")
+
+
+if __name__ == "__main__":
+    cfg = _config()
+    port = cfg.get("port", 8000)
+    print(f"\n  JARVIS NEO 2 en ligne : http://localhost:{port}")
+    print(f"  Depuis ton téléphone (même Wi-Fi) : http://<IP-du-PC>:{port}\n")
+    uvicorn.run(app, host="0.0.0.0", port=port)
