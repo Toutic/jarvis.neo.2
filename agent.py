@@ -9,7 +9,7 @@ PREFERRED_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "llama-3.3-70b-
 CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
 HISTORY_PATH = os.path.join(actions.DATA_DIR, "history.json")
 # fonctions 100% locales de Jarvis : si Carl les nomme, pas besoin de partir chez Fo
-_ORDRE_LOCAL = re.compile(r"sentinelle|routine|ampoule|lumiere|lumière|macro\b|intrus")
+_ORDRE_LOCAL = re.compile(r"sentinelle|routine|ampoule|lumiere|lumière|macro\b|intrus|\b(lance|ouvre|ferme|active|desactive|désactive|éteins|eteins|redémarre|redemarre)\b")
 
 DANGER = {"shutdown", "delete_path", "kill_process", "power", "close_app"}
 CONFIRM_WORDS = {"shutdown": "extinction du PC", "restart": "redémarrage du PC", "delete_path": "suppression de fichiers/dossiers", "kill_process": "arrêt d'un processus"}
