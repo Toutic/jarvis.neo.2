@@ -398,12 +398,12 @@ async def startup():
             time.sleep(30)  # vérification légère toutes les 30 s, initiative max toutes les 15 min
     threading.Thread(target=loop, daemon=True).start()
 
-if __name__ == "__main__":
-    cfg = _config()
-    port = cfg.get("port", 8000)
-    print(f"\n  JARVIS NEO 2 en ligne : http://localhost:{port}")
-    print(f"  Depuis ton téléphone (même Wi-Fi) : http://<IP-du-PC>:{port}\n")
-    uvicorn.run(app, host="0.0.0.0", port=port)
+# if __name__ == "__main__":
+#     cfg = _config()
+#     port = cfg.get("port", 8000)
+#     print(f"\n  JARVIS NEO 2 en ligne : http://localhost:{port}")
+#     print(f"  Depuis ton téléphone (même Wi-Fi) : http://<IP-du-PC>:{port}\n")
+#     uvicorn.run(app, host="0.0.0.0", port=port)
 
 
 # ============================================================
