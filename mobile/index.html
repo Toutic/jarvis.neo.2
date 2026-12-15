@@ -692,7 +692,11 @@ async function camDire(){const inp=$("cam-dire");if(!inp)return;const t=inp.valu
  if(r.ok){inp.value="";const d=$("cam-dire");if(d)d.placeholder="C'est dit ✓ (Tu peux recommencer)";}else{inp.value="";inp.placeholder=j.erreur||"Impossible";}}catch(e){inp.placeholder="PC pas joignable"}}
 async function camView(){const el=$("campc");if(!el)return;
  el.innerHTML=`<img id="camimg" src="/api/camera/stream" alt="Vue webcam" style="width:100%;border-radius:8px;border:1px solid var(--line)"><div class="trow"><button class="chip" id="cam-stop">Fermer</button><span style="font-size:11px;opacity:.8">5 images par seconde. La sentinelle continue de surveiller pendant la vue.</span></div><div class="trow"><input id="cam-dire" placeholder="Faire parler Jarvis dans la pièce..." maxlength="300"><button class="chip" id="cam-dire-btn">Parler</button></div>`;
- const img=$("camimg");img.onerror=()=>{el.innerHTML=`<p class="memoE">Webcam pas accessible (pas de caméra, ou utilisée par un autre programme). Réessaie.</p><button class="chip" id="cam-view">Réessayer</button>`;const b=$("cam-view");if(b)b.onclick=camView};
+ let camTries=0;
+ const img=$("camimg");
+ img.onload=()=>{camTries=0};
+ img.onerror=()=>{camTries++;if(camTries<10){setTimeout(()=>{const i=$("camimg");if(i)i.src="/api/camera/stream?r="+Date.now()},2500)}
+  else{el.innerHTML=`<p class="memoE">Webcam pas accessible (pas de caméra, ou utilisée par un autre programme). Réessaie.</p><button class="chip" id="cam-view">Réessayer</button>`;const b=$("cam-view");if(b)b.onclick=camView}};
  const st=$("cam-stop");if(st)st.onclick=()=>{el.innerHTML=`<button class="chip" id="cam-view">Voir la caméra en direct</button>`;const b=$("cam-view");if(b)b.onclick=camView}}
 async function loadRoutines(){try{const j=await fetch("/api/routines").then(r=>r.json());const el=$("autoroutines");
   const R=j.routines||[];if(!R.length){el.innerHTML=`<p class="memoE">Aucune routine pour l'instant.</p>`;return}

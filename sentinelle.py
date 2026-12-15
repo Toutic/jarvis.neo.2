@@ -60,7 +60,8 @@ def _grab_pair():
     """Renvoie (fond_actuel, image) en niveaux de gris reduits, ou None."""
     global _cam, _bg
     try:
-        ok, img = _cam.read()
+        with _cam_lock:
+            ok, img = _cam.read()
         if not ok: return None
         import cv2
         small = cv2.resize(img, (160, 90))
@@ -71,6 +72,7 @@ def _grab_pair():
 
 _cam = None
 _bg = None
+_cam_lock = threading.Lock()
 
 def _motion(gray, bg, sens="normal"):
     """Nombre de pixels vraiment differents entre l'image et le fond."""
@@ -104,6 +106,15 @@ def _stop_camera():
         if _cam is not None: _cam.release()
     except Exception: pass
     _cam, _bg = None, None
+
+def vue_read():
+    """Lit une image sous le verrou, pour la vue et la capture. Jamais deux lectures en meme temps."""
+    with _cam_lock:
+        if _cam is None: return False, None
+        try:
+            return _cam.read()
+        except Exception:
+            return False, None
 
 # ---------------- alarme ----------------
 

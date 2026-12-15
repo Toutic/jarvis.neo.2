@@ -857,7 +857,7 @@ async def api_camera_shot():
     if not _S.vue_acquire():
         return JSONResponse({"erreur": "Webcam indisponible"}, status_code=503)
     try:
-        ok, img = _S._cam.read()
+        ok, img = _S.vue_read()
         if not ok or img is None:
             return JSONResponse({"erreur": "Image indisponible"}, status_code=503)
         ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 70])
@@ -881,12 +881,12 @@ async def api_camera_stream():
         try:
             while True:
                 try:
-                    ok, img = _S._cam.read()
+                    ok, img = _S.vue_read()
                 except Exception:
                     ok, img = False, None
                 if not ok or img is None:
                     blanks += 1
-                    if blanks > 40: return
+                    if blanks > 240: return   # 2 min de tenue : la vue ne meurt pas au premier accroc
                     _t.sleep(0.5); continue
                 blanks = 0
                 ok2, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 70])
