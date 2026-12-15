@@ -845,6 +845,9 @@ def sentinelle(action="status", code="", sensitivity="normal"):
             return out
         return r.get("erreur", "Activation impossible.")
     if action == "off":
+        st0 = _s.status()
+        if not st0.get("active"):
+            return "La sentinelle n'est pas active."
         if not code:
             return "Code secret requis pour désactiver la sentinelle (à la voix ou à l'écrit)."
         r = _s.deactivate(code)
