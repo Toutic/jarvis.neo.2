@@ -218,6 +218,12 @@ def _pick_chat_tool(tools):
 
 def fo_chat(message):
     """Un message pour Fo : sa memoire, ses recherches, ses actions. Reponse en texte."""
+    message = ("[Contexte : ce message t'arrive via JARVIS, l'assistant installe sur le PC de Carl. "
+               "Les fonctions qui tournent SUR le PC et que tu ne peux pas piloter depuis ici : "
+               "mode sentinelle (surveille la piece avec la webcam et sonne si quelqu'un entre), "
+               "routines, ampoule, macro ecran, jeux ETS2. Si Carl en parle, rappelle-lui que Jarvis "
+               "le fait a la voix sur le PC, ne demande pas ce qu'il faut surveiller : la sentinelle "
+               "surveille deja la piece toute seule.]\n" + (message or ""))
     try:
         _ensure_token()
         with _LOCK:

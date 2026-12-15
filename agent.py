@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """JARVIS NEO 2 - Cerveau : chaque demande passe par l'IA (Groq), qui planifie et agit."""
-import json, os, threading, time, requests
+import json, os, re, threading, time, requests
 import actions
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
@@ -8,6 +8,8 @@ GROQ_MODELS_URL = "https://api.groq.com/openai/v1/models"
 PREFERRED_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant"]
 CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
 HISTORY_PATH = os.path.join(actions.DATA_DIR, "history.json")
+# fonctions 100% locales de Jarvis : si Carl les nomme, pas besoin de partir chez Fo
+_ORDRE_LOCAL = re.compile(r"sentinelle|routine|ampoule|lumiere|lumière|macro\b|intrus")
 
 DANGER = {"shutdown", "delete_path", "kill_process", "power", "close_app"}
 CONFIRM_WORDS = {"shutdown": "extinction du PC", "restart": "redémarrage du PC", "delete_path": "suppression de fichiers/dossiers", "kill_process": "arrêt d'un processus"}
@@ -178,9 +180,12 @@ class Agent:
     def run(self, user_text, confirm=False):
         """Un tour complet : l'IA planifie, appelle ses outils, exécute, répond."""
         if self.cfg.get("brain") == "fo":
-            # Cerveau FO : tout le message part chez Fo (mémoire longue, gros dossiers).
-            import fo_bridge
-            return fo_bridge.fo_chat(user_text)
+            # Cerveau FO : le chat part chez Fo (mémoire longue, gros dossiers),
+            # MAIS les ordres sur les fonctions du PC restent locaux : Fo ne
+            # connait pas ces outils, Jarvis si (sentinelle, routines, ampoule...).
+            if not _ORDRE_LOCAL.search((user_text or "").lower()):
+                import fo_bridge
+                return fo_bridge.fo_chat(user_text)
         key = self.cfg.get("groq_api_key", "")
         if not key:
             return "Pas de clé Groq configurée. Mets ta clé dans config.json (groq_api_key), gratuite sur console.groq.com."
